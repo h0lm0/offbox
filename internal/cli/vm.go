@@ -400,7 +400,7 @@ func cmdInfo() *cobra.Command {
 					}
 				}
 			}
-			fmt.Printf("Disk       : %s\n", ".state/vms/"+meta.Name+"/disk.qcow2")
+			fmt.Printf("Disk       : %s\n", core.VMDiskPath(meta.Name))
 			fmt.Printf("Created    : %s\n", meta.Created)
 			if core.SetupDone() {
 				if out, err := egress.HelperStatus(); err == nil && strings.TrimSpace(out) != "" {

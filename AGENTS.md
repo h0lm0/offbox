@@ -103,6 +103,12 @@ and `completions/_offbox` with `make completions`. Builds inject
   `iptables-legacy` (Debian/Docker may expose either backend). The timer
   re-applies them because Docker recreates its chains on restart/reboot. Do not
   remove this without checking `nft list table ip filter`.
+- **Root/state resolution**: `core.Init` prefers an explicit `OFFBOX_ROOT`,
+  then a checkout/data directory containing `provision/`, then
+  `PREFIX/share/offbox` for an installed `PREFIX/bin/offbox`. Checkouts use
+  `Root/.state` and `Root/.cache`; installed layouts use user XDG state/cache
+  directories (`OFFBOX_STATE_DIR`/`OFFBOX_CACHE_DIR` override both). Keep
+  `make install` copying the runtime data directory in sync with this lookup.
 - **Distro portability**: active CLI/setup/helper code must stay
   distro-agnostic (no Fedora-only paths/commands outside the guest provisioning
   scripts). ISO generation falls back across `genisoimage`, `xorriso -as

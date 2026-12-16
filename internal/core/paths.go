@@ -55,6 +55,8 @@ func LibvirtURI() string {
 func Init() error {
 	initOnce.Do(func() {
 		root := os.Getenv("OFFBOX_ROOT")
+		explicitRoot := root != ""
+		installed := false
 		if root == "" {
 			exe, err := os.Executable()
 			if err == nil {
@@ -62,12 +64,21 @@ func Init() error {
 					exe = resolved
 				}
 				dir := filepath.Dir(exe)
+				candidate := dir
 				if filepath.Base(dir) == "bin" {
-					root = filepath.Dir(dir)
-				} else {
-					root = dir
+					candidate = filepath.Dir(dir)
 				}
-				if _, err := os.Stat(filepath.Join(root, "provision")); err != nil {
+				if _, err := os.Stat(filepath.Join(candidate, "provision")); err == nil {
+					root = candidate
+				} else if filepath.Base(dir) == "bin" {
+					// System install: PREFIX/bin/offbox with data in PREFIX/share/offbox.
+					share := filepath.Join(filepath.Dir(dir), "share", "offbox")
+					if _, err := os.Stat(filepath.Join(share, "provision")); err == nil {
+						root = share
+						installed = true
+					}
+				}
+				if root == "" {
 					if cwd, err2 := os.Getwd(); err2 == nil {
 						if _, err3 := os.Stat(filepath.Join(cwd, "provision")); err3 == nil {
 							root = cwd
@@ -90,8 +101,48 @@ func Init() error {
 			return
 		}
 		Root = abs
-		CacheDir = filepath.Join(Root, ".cache")
-		StateDir = filepath.Join(Root, ".state")
+		installed = installed && !explicitRoot
+		if installed {
+			StateDir = os.Getenv("OFFBOX_STATE_DIR")
+			if StateDir == "" {
+				if v := os.Getenv("XDG_STATE_HOME"); v != "" {
+					StateDir = filepath.Join(v, "offbox")
+				} else if home, err := os.UserHomeDir(); err == nil {
+					StateDir = filepath.Join(home, ".local", "state", "offbox")
+				}
+			}
+			CacheDir = os.Getenv("OFFBOX_CACHE_DIR")
+			if CacheDir == "" {
+				if v := os.Getenv("XDG_CACHE_HOME"); v != "" {
+					CacheDir = filepath.Join(v, "offbox")
+				} else if home, err := os.UserHomeDir(); err == nil {
+					CacheDir = filepath.Join(home, ".cache", "offbox")
+				}
+			}
+		} else {
+			StateDir = os.Getenv("OFFBOX_STATE_DIR")
+			if StateDir == "" {
+				StateDir = filepath.Join(abs, ".state")
+			}
+			CacheDir = os.Getenv("OFFBOX_CACHE_DIR")
+			if CacheDir == "" {
+				CacheDir = filepath.Join(abs, ".cache")
+			}
+		}
+		if StateDir == "" || CacheDir == "" {
+			initErr = errors.New("cannot determine offbox state/cache directories (set OFFBOX_STATE_DIR/OFFBOX_CACHE_DIR)")
+			return
+		}
+		StateDir, err = filepath.Abs(StateDir)
+		if err != nil {
+			initErr = err
+			return
+		}
+		CacheDir, err = filepath.Abs(CacheDir)
+		if err != nil {
+			initErr = err
+			return
+		}
 		VMSDir = filepath.Join(StateDir, "vms")
 		KeysDir = filepath.Join(StateDir, "keys")
 		VolumesDir = filepath.Join(StateDir, "volumes")
@@ -109,6 +160,7 @@ func Init() error {
 		}
 		if err := os.Chmod(KeysDir, 0o700); err != nil {
 			initErr = err
+			return
 		}
 	})
 	return initErr
@@ -120,8 +172,11 @@ func ensureInit() error {
 
 func vmDir(name string) string  { return filepath.Join(VMSDir, name) }
 func vmDisk(name string) string { return filepath.Join(vmDir(name), "disk.qcow2") }
-func vmSeed(name string) string { return filepath.Join(vmDir(name), "seed.iso") }
-func vmXML(name string) string  { return filepath.Join(vmDir(name), "domain.xml") }
+
+// VMDiskPath returns the absolute qcow2 overlay path of a VM.
+func VMDiskPath(name string) string { return vmDisk(name) }
+func vmSeed(name string) string     { return filepath.Join(vmDir(name), "seed.iso") }
+func vmXML(name string) string      { return filepath.Join(vmDir(name), "domain.xml") }
 func metaPath(name string) string {
 	return filepath.Join(VMSDir, name+".json")
 }

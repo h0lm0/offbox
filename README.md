@@ -297,8 +297,14 @@ fpath=("$PWD/completions" $fpath)
 autoload -Uz compinit && compinit
 ```
 
-`make install PREFIX=/usr/local` installs the binary and all three completion
-files into standard system locations. Open a new shell (or run `offbox
+`make install PREFIX=/usr/local` installs the binary to `PREFIX/bin/offbox`,
+the runtime data (`provision/`, `scripts/`, `docker/`, etc.) to
+`PREFIX/share/offbox`, and all three completion files into standard system
+locations. When running an installed binary outside a checkout, offbox stores
+its state and cache in `$XDG_STATE_HOME/offbox` / `$XDG_CACHE_HOME/offbox`
+(defaults `~/.local/state/offbox` and `~/.cache/offbox`; override with
+`OFFBOX_STATE_DIR` and `OFFBOX_CACHE_DIR`). A git checkout keeps using
+`.state/` and `.cache/` in the repository. Open a new shell (or run `offbox
 completion fish | source` for the current session) and TAB completes
 subcommands, flags, VM names, network actions, volumes and profiles.
 
