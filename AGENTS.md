@@ -42,6 +42,10 @@ Guidance for AI coding agents working in this repository.
 - `systemd/` — `offbox-egress-sync.{service,timer}`.
 - `legacy/` — archived Terraform POC, Python helper, old keys. Do not build on
   it or reference it from active code.
+- `docs/` — user guides split by topic (`installation`, `usage`, `networking`,
+  `storage`, `images`, `tools`, `development`, `troubleshooting`) plus
+  `docs/assets/logo.png`. Keep README as a concise landing page linking to the
+  guides; update the docs index when adding a guide.
 
 ## Build and test
 

@@ -42,7 +42,7 @@ install: build completions
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/offbox/bin
 	install -m755 $(BINDIR)/offbox $(DESTDIR)$(PREFIX)/bin/offbox
 	install -m755 $(BINDIR)/offbox-net-helper $(DESTDIR)$(PREFIX)/share/offbox/bin/offbox-net-helper
-	cp -a cmd internal docker provision scripts systemd completions go.mod go.sum LICENSE CHANGELOG.md README.md AGENTS.md $(DESTDIR)$(PREFIX)/share/offbox/
+	cp -a cmd internal docker provision scripts systemd completions docs go.mod go.sum LICENSE CHANGELOG.md README.md AGENTS.md $(DESTDIR)$(PREFIX)/share/offbox/
 	install -Dm644 completions/offbox.fish $(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/offbox.fish
 	install -Dm644 completions/offbox.bash $(DESTDIR)$(PREFIX)/share/bash-completion/completions/offbox
 	install -Dm644 completions/_offbox $(DESTDIR)$(PREFIX)/share/zsh/site-functions/_offbox

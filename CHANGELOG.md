@@ -32,3 +32,5 @@ All notable changes to offbox are documented in this file.
 - Bash, fish and zsh completions; build metadata in `offbox version`.
 - Reproducible provisioning pins for NetExec, SecLists and rockyou, installer
   retries and an in-image manifest at `/etc/offbox/image-manifest.txt`.
+- Project logo (`docs/assets/logo.png`) and user documentation split into
+  topic-focused guides under `docs/`, with a concise landing-page README.
