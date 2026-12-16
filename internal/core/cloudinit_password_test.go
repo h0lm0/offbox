@@ -55,3 +55,11 @@ func TestVersionedBaseName(t *testing.T) {
 		}
 	}
 }
+
+func TestVolumeSyncScriptUsesSudo(t *testing.T) {
+	meta := Meta{Volumes: []Volume{{Source: "/host/data", Target: "/data", Tag: "offbox0"}}}
+	script := volumeSyncScript(meta)
+	if !strings.HasPrefix(script, "sudo ") || !strings.Contains(script, "/data") {
+		t.Fatalf("unexpected volume sync script: %q", script)
+	}
+}

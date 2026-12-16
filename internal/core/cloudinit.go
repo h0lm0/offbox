@@ -192,7 +192,10 @@ func volumeSyncScript(meta Meta) string {
 	}
 	parts := make([]string, 0, len(vols))
 	for _, v := range vols {
-		parts = append(parts, VolumeMountCommand(v))
+		// The post-boot sync runs over SSH as the unprivileged VM user; cloud-init
+		// executes the same helper as root during first boot, so only this path
+		// needs sudo to create the mountpoint and append /etc/fstab.
+		parts = append(parts, "sudo "+VolumeMountCommand(v))
 	}
 	return strings.Join(parts, " && ")
 }

@@ -149,10 +149,6 @@ func cmdGC() *cobra.Command {
 	return cmd
 }
 
-func shellQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
-}
-
 // splitVMRemote parses "vm:path" if vm names an existing VM.
 func splitVMRemote(spec string) (string, string, bool) {
 	idx := strings.IndexByte(spec, ':')
@@ -203,9 +199,9 @@ func cmdCP() *cobra.Command {
 			if user == "" {
 				user = core.DefaultUser
 			}
-			remoteSpec := fmt.Sprintf("%s@%s:%s", user, ip, shellQuote(srcPath))
+			remoteSpec := fmt.Sprintf("%s@%s:%s", user, ip, srcPath)
 			if dstRemote {
-				remoteSpec = fmt.Sprintf("%s@%s:%s", user, ip, shellQuote(dstPath))
+				remoteSpec = fmt.Sprintf("%s@%s:%s", user, ip, dstPath)
 			}
 			scpArgs := []string{
 				"-r", "-i", key,
