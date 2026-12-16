@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically refresh offbox egress domain allowlists
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=30s
+AccuracySec=5s
+Unit=offbox-egress-sync.service
+
+[Install]
+WantedBy=timers.target

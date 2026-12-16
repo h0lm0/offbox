@@ -1,0 +1,14 @@
+.cache/
+.state/
+bin/
+__pycache__/
+*.pyc
+crash.log
+
+# ancien POC Terraform et archives locales
+legacy/terraform/
+legacy/vm1
+legacy/vm1.pub
+legacy/python/
+legacy/terraform/terraform.tfvars
+terraform.tfstate*

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Wrapper around the Go binary built by `make build`.
+# Resolve symlinks so invoking offbox through ~/.local/bin/offbox works.
+set -e
+SELF="$0"
+while [ -L "$SELF" ]; do
+    LINK=$(readlink "$SELF")
+    case "$LINK" in
+        /*) SELF="$LINK" ;;
+        *) SELF="$(dirname -- "$SELF")/$LINK" ;;
+    esac
+done
+DIR=$(CDPATH= cd -- "$(dirname -- "$SELF")" && pwd)
+BIN="$DIR/bin/offbox"
+if [ ! -x "$BIN" ]; then
+    if command -v go >/dev/null 2>&1; then
+        (cd "$DIR" && CGO_ENABLED=0 go build -buildvcs=false -trimpath -o "bin/offbox" ./cmd/offbox && CGO_ENABLED=0 go build -buildvcs=false -trimpath -o "bin/offbox-net-helper" ./cmd/offbox-net-helper)
+    else
+        echo "bin/offbox missing: run 'make build' (Go required)." >&2
+        exit 1
+    fi
+fi
+exec "$BIN" "$@"

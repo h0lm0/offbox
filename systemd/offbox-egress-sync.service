@@ -1,0 +1,8 @@
+[Unit]
+Description=offbox egress nftables sync
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/offbox/offbox-net-helper sync
