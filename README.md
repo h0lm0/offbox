@@ -23,6 +23,9 @@ libvirt.
   read-write.
 - **Versioned golden images**, clones, internal snapshots, export/import and
   garbage collection.
+- **ARTEX-ready workers**: `offbox new <vm> --artex` shares ARTEX data at
+  `/app/data`, authorizes its worker public key and embeds the first-party MCP
+  binaries and toolset in the golden image.
 
 ## Quick start
 

@@ -145,10 +145,10 @@ func RenderCloudInit(meta Meta) (string, string, error) {
 	return userData, metaData, nil
 }
 
-// isoCommand builds an ISO creation command using whichever tool is installed
-// (genisoimage on Fedora/Debian, xorriso or mkisofs on Arch/others).
-func isoCommand(output string, inputs ...string) ([]string, error) {
-	base := []string{"-quiet", "-output", output, "-volid", "cidata", "-joliet", "-rock"}
+// isoCommandWithVolid builds an ISO creation command using whichever tool is
+// installed (genisoimage on Fedora/Debian, xorriso or mkisofs on Arch/others).
+func isoCommandWithVolid(output, volid string, inputs ...string) ([]string, error) {
+	base := []string{"-quiet", "-output", output, "-volid", volid, "-joliet", "-rock"}
 	if p, ok := LookPath("genisoimage"); ok {
 		return append(append([]string{p}, base...), inputs...), nil
 	}
@@ -160,6 +160,11 @@ func isoCommand(output string, inputs ...string) ([]string, error) {
 		return append(append([]string{p}, base...), inputs...), nil
 	}
 	return nil, errors.New("no ISO generator found: install genisoimage, xorriso or mkisofs")
+}
+
+// isoCommand builds the cloud-init NoCloud ISO command.
+func isoCommand(output string, inputs ...string) ([]string, error) {
+	return isoCommandWithVolid(output, "cidata", inputs...)
 }
 
 func runISO(output string, inputs ...string) (CmdResult, error) {

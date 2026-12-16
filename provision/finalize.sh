@@ -16,6 +16,12 @@ cloud-init clean --logs --seed --machine-id >/dev/null 2>&1 \
 rm -f /etc/ssh/ssh_host_*
 : > /etc/machine-id
 
+# Unmount and remove the temporary ARTEX MCP installer ISO mount.
+if mountpoint -q /opt/offbox-artex-mcp 2>/dev/null; then
+  umount /opt/offbox-artex-mcp >/dev/null 2>&1 || true
+fi
+rm -rf /opt/offbox-artex-mcp
+
 # Trim caches and logs to keep the template small and clean.
 dnf clean all >/dev/null 2>&1 || true
 rm -rf /var/cache/dnf/* /var/cache/PackageKit/* /root/.cache /home/builder \

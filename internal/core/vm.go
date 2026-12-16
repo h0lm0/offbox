@@ -109,6 +109,23 @@ func BuildMeta(opts CreateOpts) (Meta, error) {
 	if err != nil {
 		return Meta{}, err
 	}
+	seenKeys := map[string]bool{}
+	for _, k := range extraKeys {
+		seenKeys[k] = true
+	}
+	for _, raw := range opts.ExtraSSHKeys {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			continue
+		}
+		if !pubKeyRe.MatchString(line) {
+			return Meta{}, errors.New("invalid extra SSH public key")
+		}
+		if !seenKeys[line] {
+			seenKeys[line] = true
+			extraKeys = append(extraKeys, line)
+		}
+	}
 	if extraKeys == nil {
 		extraKeys = []string{}
 	}
@@ -126,6 +143,7 @@ func BuildMeta(opts CreateOpts) (Meta, error) {
 		Volumes:         volumes,
 		BaseImage:       filepath.Base(basePath),
 		ConsolePassword: opts.ConsolePassword,
+		Artex:           opts.Artex,
 		Created:         NowISO(),
 	}, nil
 }
@@ -300,6 +318,11 @@ func StartVM(meta Meta) (StartResult, error) {
 			_, _ = RunCmd("ssh", args, RunOpts{Timeout: 60 * time.Second})
 		}
 	}
+	if meta.Artex {
+		if err := prepareArtexWorker(meta, ip); err != nil {
+			return StartResult{}, fmt.Errorf("ARTEX worker preparation failed: %w", err)
+		}
+	}
 	return StartResult{IP: ip, Duration: elapsed}, nil
 }
 
@@ -387,6 +410,7 @@ func ResetVM(old Meta) (Meta, error) {
 		Volumes:         vols,
 		BaseImage:       baseName,
 		ConsolePassword: old.ConsolePassword,
+		Artex:           old.Artex,
 		Created:         NowISO(),
 	}
 	if newMeta.User == "" {

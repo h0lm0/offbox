@@ -34,3 +34,9 @@ All notable changes to offbox are documented in this file.
   retries and an in-image manifest at `/etc/offbox/image-manifest.txt`.
 - Project logo (`docs/assets/logo.png`) and user documentation split into
   topic-focused guides under `docs/`, with a concise landing-page README.
+- ARTEX remote-worker integration: `offbox artex setup/status`,
+  `offbox new/create --artex` (shared `/app/data` volume + worker public key +
+  GID 10001 + MCP sync), local MCP binary build (`make artex-mcps`), embedded
+  ARTEX MCP ISO during golden image build, expanded base toolset (AD/web/
+  network/cracking tools and `bubblewrap`) and direct Docker-to-libvirt
+  forwarding in the egress helper.

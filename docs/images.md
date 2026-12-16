@@ -77,6 +77,31 @@ Environment overrides: `OFFBOX_CONTAINER_ENGINE` (`podman`/`docker` or path),
 `.dockerignore` keeps `.cache/`, `.state/`, `bin/` and `legacy/` out of the
 build context.
 
+## Embedding ARTEX MCP binaries
+
+The first-party ARTEX MCP binaries (`mcp-nmap`, `mcp-netexec`,
+`mcp-enum4linux`) are Go programs built from a local ARTEX checkout, not
+distribution packages. To embed them in the golden image:
+
+```bash
+./offbox artex setup --root /path/to/ARTEX   # builds into .cache/artex-mcp (or use: make artex-mcps ARTEX_SRC=...)
+./offbox build --docker --force
+```
+
+`offbox build` detects `.cache/artex-mcp/` and attaches it to the temporary
+builder VM as a small secondary ISO (volume label `offbox_artex`); provisioning
+installs the binaries into `/usr/local/bin` and records the ARTEX commit and
+SHA-256 sums in `/etc/offbox/image-manifest.txt`. No GitHub/network fetch of
+ARTEX is required. Building without the cache is still supported, and `offbox
+new --artex` can push the binaries from `.cache/artex-mcp` into an older image
+on startup.
+
+The same provisioning step installs the ARTEX-relevant toolset already in the
+base image (`bubblewrap`, `enum4linux-ng` + Samba clients, Impacket, Certipy,
+BloodHound Python, sqlmap, mitm6, evil-winrm, ffuf, gobuster, whatweb, john,
+hydra, tshark, SNMP tools, plus the existing nmap/NetExec/MSF/ProjectDiscovery/
+hashcat/Tor stack) and creates the `artex-worker` group with GID `10001`.
+
 ## Reproducibility and provisioning
 
 Provisioning retries transient network failures and pins external inputs:

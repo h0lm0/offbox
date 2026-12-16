@@ -50,6 +50,24 @@ IPv6 is blocked in restricted/isolated modes; per-MAC matching is not
 anti-spoofing at the bridge level; root inside the VM remains in control of its
 VM (this is a tool to contain offensive tooling, not a hostile sandbox).
 
+## Direct access from Docker / ARTEX containers
+
+The libvirt nftables backend rejects new forwarded connections into `virbr0`
+from other bridges by default (`ip libvirt_network` chain `guest_input`). A
+firewalld policy cannot override that earlier reject. `offbox setup` installs a
+helper rule that accepts traffic from the Docker address pool
+(`172.16.0.0/12`) to `192.168.122.0/24` in the libvirt `guest_input` chain:
+
+```text
+insert rule ip libvirt_network guest_input oifname "virbr0" \
+  ip saddr 172.16.0.0/12 ip daddr 192.168.122.0/24 accept comment "offbox-docker-in"
+```
+
+The `offbox-egress-sync` timer re-applies it if libvirt recreates its table.
+`./offbox uninstall` removes it. With this rule in place, containers (including
+ARTEX) can reach any offbox VM directly by its `192.168.122.x` IP without a
+per-VM relay; rerun `./offbox setup` once after upgrading offbox.
+
 ## Host VPNs (OpenVPN, WireGuard, HTB)
 
 Host VPNs such as `openvpn --config ...` for Hack The Box work with offbox VMs

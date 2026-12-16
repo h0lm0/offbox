@@ -30,6 +30,14 @@
 - **Desktop (optional, `--gui`)**: XFCE, LightDM with autologin for `pwn`,
   Firefox, SPICE agent.
 
+- **ARTEX integration**: `mcp-nmap`, `mcp-netexec` and `mcp-enum4linux`
+  (built from the local ARTEX checkout during `offbox artex setup`/`offbox
+  build`), plus `bubblewrap`, `enum4linux-ng` with Samba tools, Impacket,
+  Certipy, BloodHound Python, `sqlmap`, `mitm6`, `evil-winrm`, `ffuf`,
+  `gobuster`, `whatweb`, `john`, `hydra`, `tshark` and SNMP utilities. The
+  image also defines the `artex-worker` group (GID `10001`) used by the shared
+  ARTEX task directories.
+
 ## Runtime tool profiles
 
 The golden image stays focused; additional classic tools can be installed in a

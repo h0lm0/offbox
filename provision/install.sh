@@ -8,6 +8,25 @@ export LC_ALL=C.UTF-8
 
 log() { printf '[offbox-provision] %s\n' "$*"; }
 
+pipx_install() {
+  local spec="$1" bin="${2:-}" attempt ok=0
+  if [ -n "${bin}" ] && command -v "${bin}" >/dev/null 2>&1; then
+    return 0
+  fi
+  for attempt in 1 2 3; do
+    if PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install "${spec}"; then
+      ok=1
+      break
+    fi
+    log "pipx install ${spec} attempt ${attempt} failed; retrying..."
+    sleep $((attempt * 3))
+  done
+  if [ "${ok}" -ne 1 ]; then
+    log "failed to install ${spec}"
+    exit 1
+  fi
+}
+
 log "start $(date -Is)"
 
 # ---------------------------------------------------------------------------
@@ -23,9 +42,12 @@ dnf -y --setopt=install_weak_deps=False install \
   ca-certificates iputils traceroute mtr \
   golang gcc gcc-c++ make cmake pkgconf-pkg-config \
   python3 python3-pip python3-devel pipx \
-  krb5-devel libxml2-devel libxslt-devel openssl-devel libffi-devel \
-  openssh-server qemu-guest-agent spice-vdagent cloud-init \
-  tor torsocks proxychains-ng hashcat pocl ocl-icd
+  krb5-devel libxml2-devel libxslt-devel openssl-devel libffi-devel redhat-rpm-config \
+  readline-devel libyaml-devel zlib-devel \
+  openssh-server qemu-guest-agent spice-vdagent cloud-init bubblewrap \
+  tor torsocks proxychains-ng hashcat pocl ocl-icd \
+  krb5-workstation samba-client samba-common-tools openldap-clients ruby ruby-devel \
+  ffuf gobuster whatweb john hydra wireshark-cli net-snmp-utils
 
 # Reproducibility pins for external archives/repositories.
 NETEXEC_REF="v1.5.1"
@@ -73,18 +95,54 @@ fi
 # ---------------------------------------------------------------------------
 if ! command -v nxc >/dev/null 2>&1; then
   log "installing NetExec ${NETEXEC_REF}"
+  # v1.5.1 pins certipy-ad to a git URL, but the fork's package metadata was
+  # renamed upstream to certipy-nxc; modern pip rejects the name mismatch.
+  # Build from the pinned commit locally with the requirement renamed to match
+  # the fork's metadata so pip can resolve it with NetExec's impacket version.
+  netexec_src="/var/tmp/offbox-netexec-src"
   nxc_ok=0
   for attempt in 1 2 3; do
-    if PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin \
-      pipx install "git+https://github.com/Pennyw0rth/NetExec@${NETEXEC_REF}"; then
-      nxc_ok=1
-      break
+    rm -rf "${netexec_src}"
+    if git -c http.version=HTTP/1.1 clone --depth 1 --branch "${NETEXEC_REF}" \
+        https://github.com/Pennyw0rth/NetExec "${netexec_src}"; then
+      sed -i -E 's#"certipy-ad @ git\+https://github\.com/Pennyw0rth/Certipy"#"certipy-nxc @ git+https://github.com/Pennyw0rth/Certipy"#g' "${netexec_src}/pyproject.toml"
+      if PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install "${netexec_src}"; then
+        nxc_ok=1
+        break
+      fi
     fi
     log "NetExec install attempt ${attempt} failed; retrying..."
     sleep $((attempt * 3))
   done
+  rm -rf "${netexec_src}"
   if [ "${nxc_ok}" -ne 1 ]; then
     log "failed to install NetExec after 3 attempts"
+    exit 1
+  fi
+fi
+
+# Additional ARTEX-relevant tooling (AD, web, network, cracking). These are
+# installed in the golden image so a fresh offbox VM is usable immediately as an
+# ARTEX remote worker without a runtime `offbox tools add` step.
+log "installing Impacket, Certipy, enum4linux-ng, sqlmap, mitm6 and BloodHound"
+pipx_install impacket impacket-secretsdump
+pipx_install certipy-ad certipy
+pipx_install "git+https://github.com/cddmp/enum4linux-ng.git" enum4linux-ng
+pipx_install sqlmap sqlmap
+pipx_install mitm6 mitm6
+pipx_install bloodhound bloodhound-python
+if ! command -v evil-winrm >/dev/null 2>&1; then
+  gem_ok=0
+  for attempt in 1 2 3; do
+    if gem install --no-document evil-winrm; then
+      gem_ok=1
+      break
+    fi
+    log "evil-winrm gem install attempt ${attempt} failed; retrying..."
+    sleep $((attempt * 3))
+  done
+  if [ "${gem_ok}" -ne 1 ]; then
+    log "failed to install evil-winrm"
     exit 1
   fi
 fi
@@ -138,6 +196,24 @@ chmod 0755 /opt/exploitdb/searchsploit
 # ---------------------------------------------------------------------------
 log "installing ProjectDiscovery suite"
 bash /opt/offbox-provision/install-projectdiscovery.sh
+
+# ---------------------------------------------------------------------------
+# 5b. ARTEX worker integration: first-party MCP binaries + shared group
+# ---------------------------------------------------------------------------
+log "creating artex-worker group and installing ARTEX MCP binaries"
+getent group 10001 >/dev/null 2>&1 || groupadd -g 10001 artex-worker
+if [ -d /opt/offbox-artex-mcp ]; then
+  for b in mcp-nmap mcp-netexec mcp-enum4linux; do
+    if [ -f "/opt/offbox-artex-mcp/${b}" ]; then
+      install -o root -g root -m 0755 "/opt/offbox-artex-mcp/${b}" "/usr/local/bin/${b}"
+      log "installed /usr/local/bin/${b}"
+    else
+      log "warning: /opt/offbox-artex-mcp/${b} not present in builder media"
+    fi
+  done
+else
+  log "warning: /opt/offbox-artex-mcp not mounted; building without ARTEX MCP binaries"
+fi
 
 # ---------------------------------------------------------------------------
 # 6. Shell defaults, motd, system services
@@ -210,7 +286,10 @@ cat > /etc/motd <<'EOF'
   Tools: nmap, netexec (nxc), nuclei, naabu, httpx, subfinder, katana,
          tlsx, dnsx, cdncheck, notify, mapcidr, cloudlist, shuffledns,
          alterx, asnmap, proxify, uncover, interactsh-client,
-         searchsploit (exploitdb), msfconsole (Metasploit), Go, C/C++, Python.
+         searchsploit (exploitdb), msfconsole (Metasploit), Go, C/C++, Python,
+         Impacket, Certipy, enum4linux-ng, BloodHound, evil-winrm, ffuf, gobuster,
+         whatweb, sqlmap, mitm6, john, hydra, tshark, snmp tools,
+         ARTEX MCPs (mcp-nmap, mcp-netexec, mcp-enum4linux).
          Tor (SOCKS5 127.0.0.1:9050), torsocks, proxychains, hashcat.
 
   Wordlists: /usr/share/wordlists/rockyou.txt, /usr/share/seclists (SecLists)
@@ -251,6 +330,12 @@ EOF
   printf 'nxc: %s\n' "$(nxc --version 2>/dev/null | head -n 1 || echo unknown)"
   printf 'rockyou: %s\n' "18e28f9053a2449451e39a15210d168224a703d1"
   printf 'seclists: %s\n' "c1c46f91759826d6a5f67871525e662a2f3817e8"
+  if [ -f /opt/offbox-artex-mcp/artex-commit ]; then cat /opt/offbox-artex-mcp/artex-commit; fi
+  for b in mcp-nmap mcp-netexec mcp-enum4linux; do
+    if [ -x "/usr/local/bin/${b}" ]; then
+      printf '%s: sha256=%s\n' "${b}" "$(sha256sum "/usr/local/bin/${b}" | awk '{print $1}')"
+    fi
+  done
 } >> /etc/offbox/image-manifest.txt
 chmod 0644 /etc/offbox/image-manifest.txt
 log "packages and tools done"

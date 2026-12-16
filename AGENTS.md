@@ -22,7 +22,7 @@ Guidance for AI coding agents working in this repository.
 - `cmd/offbox-net-helper/` — root helper binary installed as
   `/usr/local/lib/offbox/offbox-net-helper`.
 - `internal/cli/` — Cobra commands (`root.go`, `vm.go`, `net.go`, `extra.go`,
-  `features.go`), dynamic completions.
+  `features.go`, `artex.go`), dynamic completions.
 - `internal/core/` — VM lifecycle, state JSON, cloud-init seed, libvirt XML,
   volumes (virtiofs), builder (`build.go`), host checks, base image versioning
   (`base.go`), clone/snapshots/export-import (`clone.go`, `snapshot.go`,
@@ -37,7 +37,10 @@ Guidance for AI coding agents working in this repository.
 - `scripts/setup-egress.sh` — one-time `sudo` setup (installs Go helper,
   sudoers drop-in, systemd timer, firewalld policy + persistent `virbr0`).
 - `scripts/uninstall-egress.sh` — removes host helper/timer/sudoers/firewalld
-  policy/Docker forwarding rules while preserving `.cache`/`.state`.
+  policy/Docker forwarding rules/libvirt Docker rule while preserving
+  `.cache`/`.state`.
+- `scripts/build-artex-mcps.sh` — builds ARTEX first-party MCP binaries from a
+  local checkout into `.cache/artex-mcp` (no ARTEX network fetch).
 - `scripts/download-fedora-image.sh` — pinned Fedora Cloud qcow2 download.
 - `systemd/` — `offbox-egress-sync.{service,timer}`.
 - `legacy/` — archived Terraform POC, Python helper, old keys. Do not build on
@@ -157,6 +160,23 @@ and `completions/_offbox` with `make completions`. Builds inject
   (fedora, debian/ubuntu, arch, suse) and runs the matching package manager
   via sudo; `offbox uninstall` calls `scripts/uninstall-egress.sh`. Keep
   `offbox check` and README package lists in sync with `DetectDistro`.
+- **ARTEX integration**: `.state/artex.json` stores only local paths (ARTEX
+  root, data dir, `keys/worker.pub`) and no secret. `offbox artex setup` builds
+  `mcp-nmap`/`mcp-netexec`/`mcp-enum4linux` into `.cache/artex-mcp` from the
+  local ARTEX checkout; `build` embeds `mcp-*` + `artex-commit` as a secondary
+  ISO (`-volid offbox_artex`), provisioning installs them and records hashes in
+  `/etc/offbox/image-manifest.txt`, and finalize unmounts/removes
+  `/opt/offbox-artex-mcp`. `offbox new/create --artex` records `Meta.Artex`,
+  appends `<ARTEX>/data:/app/data:rw`, injects only `keys/worker.pub` into
+  cloud-init, and `StartVM` runs `prepareArtexWorker` (group GID 10001,
+  `/app/data` check, MCP binary sync from cache for older images). Never bake
+  a private key into the image or VM.
+- **Direct container-to-VM networking**: the libvirt nftables backend rejects
+  new forwarded traffic to `virbr0` in `ip libvirt_network`/`guest_input`;
+  the root helper's `ensureLibvirtDockerForwardRules` inserts an idempotent
+  `accept` rule for `172.16.0.0/12 -> 192.168.122.0/24` with comment
+  `offbox-docker-in` on every sync (timer re-applies after libvirt recreates
+  its table). `uninstall-egress.sh` removes the rule by handle.
 - **Volumes**: virtiofs (`<filesystem type='mount' accessmode='passthrough'>`
   with `<driver type='virtiofs'/>` and tag `offboxN`), requires
   `<memoryBacking><source type='memfd'/><access mode='shared'/></memoryBacking>`

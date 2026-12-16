@@ -85,3 +85,18 @@ func TestNormalizeNetworkRejectsIPv6(t *testing.T) {
 		t.Fatalf("got %q err %v", got, err)
 	}
 }
+
+func TestLibvirtDockerRuleScript(t *testing.T) {
+	script := libvirtDockerRuleScript()
+	for _, want := range []string{
+		"insert rule ip libvirt_network guest_input",
+		`oifname "virbr0"`,
+		"ip saddr 172.16.0.0/12",
+		"ip daddr 192.168.122.0/24",
+		`comment "offbox-docker-in"`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("libvirt rule missing %q: %s", want, script)
+		}
+	}
+}

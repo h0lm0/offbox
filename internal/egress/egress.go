@@ -390,6 +390,7 @@ func ApplyRules(resolve bool) error {
 		return fmt.Errorf("nft failed: %s", msg)
 	}
 	ensureDockerForwardRules()
+	ensureLibvirtDockerForwardRules()
 	fmt.Printf("offbox-net-helper: synced %d egress rule(s)\n", len(configs))
 	return nil
 }
@@ -429,6 +430,38 @@ func ensureDockerForwardRules() {
 		add := append([]string{"-w", "-I", "DOCKER-USER"}, rule...)
 		_ = exec.Command(iptables, add...).Run()
 	}
+}
+
+const libvirtDockerRuleComment = "offbox-docker-in"
+
+// libvirtDockerRuleScript is the nft rule inserted into libvirt's guest_input
+// chain so local Docker/container networks can reach offbox VMs directly. The
+// libvirt nftables backend rejects new forwarded connections into its bridges by
+// default; firewalld policies run at a later priority and cannot override that
+// reject. The rule is re-added by the systemd timer whenever libvirt recreates
+// its network table.
+func libvirtDockerRuleScript() string {
+	return "insert rule ip libvirt_network guest_input " +
+		"oifname \"" + LibvirtBridge + "\" " +
+		"ip saddr 172.16.0.0/12 ip daddr " + LibvirtSubnet + " " +
+		"accept comment \"" + libvirtDockerRuleComment + "\"\n"
+}
+
+func ensureLibvirtDockerForwardRules() {
+	if _, err := exec.LookPath("nft"); err != nil {
+		return
+	}
+	list := exec.Command("nft", "-a", "list", "chain", "ip", "libvirt_network", "guest_input")
+	out, err := list.Output()
+	if err != nil {
+		return // libvirt nftables network table is not present
+	}
+	if strings.Contains(string(out), `"`+libvirtDockerRuleComment+`"`) {
+		return
+	}
+	cmd := exec.Command("nft", "-f", "-")
+	cmd.Stdin = strings.NewReader(libvirtDockerRuleScript())
+	_ = cmd.Run()
 }
 
 // StoreConfig writes one VM config atomically.

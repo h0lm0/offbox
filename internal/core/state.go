@@ -178,11 +178,8 @@ func ProjectKey() (string, string, error) {
 
 var pubKeyRe = regexp.MustCompile(`^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) `)
 
-// ReadExtraSSHKeys reads additional public keys from a file.
-func ReadExtraSSHKeys(path string) ([]string, error) {
-	if path == "" {
-		return nil, nil
-	}
+// ReadSSHPublicKeys reads one or more authorized_keys-style public key lines.
+func ReadSSHPublicKeys(path string) ([]string, error) {
 	if strings.HasPrefix(path, "~/") {
 		if home, err := os.UserHomeDir(); err == nil {
 			path = filepath.Join(home, path[2:])
@@ -211,6 +208,14 @@ func ReadExtraSSHKeys(path string) ([]string, error) {
 		return nil, fmt.Errorf("no public key found in %s", path)
 	}
 	return keys, nil
+}
+
+// ReadExtraSSHKeys reads additional public keys from a file.
+func ReadExtraSSHKeys(path string) ([]string, error) {
+	if path == "" {
+		return nil, nil
+	}
+	return ReadSSHPublicKeys(path)
 }
 
 // RandomMAC generates a unique libvirt MAC address.

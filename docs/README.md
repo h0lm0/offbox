@@ -12,7 +12,7 @@ Bubble Tea TUI for disposable KVM/libvirt pentest VMs.
 | Guide | Contents |
 | --- | --- |
 | [Installation](installation.md) | Host prerequisites, packages per distribution, `offbox check`/`deps`, installed layout and state/cache paths |
-| [Usage](usage.md) | Quick start, TUI, CLI reference, `new`/`create` options, shell completion, file copy, SSH tunnels and console rescue |
+| [Usage](usage.md) | Quick start, ARTEX remote-worker integration, TUI, CLI reference, `new`/`create` options, shell completion, file copy, SSH tunnels and console rescue |
 | [Networking](networking.md) | `allow`/`restricted`/`none` policies, nftables/firewalld/Docker integration, limitations, host VPNs and reverse connections |
 | [Storage and lifecycle](storage.md) | virtiofs bind mounts and named volumes, snapshots, clones and VM export/import |
 | [Golden images](images.md) | Versioned base images, host and Docker builds, provisioning pins, manifest and garbage collection |

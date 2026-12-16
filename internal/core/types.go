@@ -32,6 +32,7 @@ type Meta struct {
 	Volumes         []Volume  `json:"volumes,omitempty"`
 	BaseImage       string    `json:"base_image,omitempty"`
 	ConsolePassword string    `json:"console_password,omitempty"`
+	Artex           bool      `json:"artex,omitempty"`
 	Created         string    `json:"created"`
 }
 
@@ -50,6 +51,8 @@ type CreateOpts struct {
 	SSHKeyFile      string
 	Volumes         []string
 	ConsolePassword string
+	ExtraSSHKeys    []string
+	Artex           bool
 }
 
 // VMInfo is a live view of a VM for `list` and the TUI.

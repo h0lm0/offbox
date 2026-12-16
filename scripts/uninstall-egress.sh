@@ -15,6 +15,12 @@ if command -v systemctl >/dev/null 2>&1; then
   systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 if command -v nft >/dev/null 2>&1; then
+  if nft list chain ip libvirt_network guest_input >/dev/null 2>&1; then
+    handle="$(nft -a list chain ip libvirt_network guest_input 2>/dev/null | awk '/offbox-docker-in/ {for (i=1;i<=NF;i++) if ($i=="#") {print $(i+2); exit}}')"
+    if [ -n "${handle}" ]; then
+      nft delete rule ip libvirt_network guest_input handle "${handle}" >/dev/null 2>&1 || true
+    fi
+  fi
   nft delete table inet offbox 2>/dev/null || true
 fi
 for ipt in iptables iptables-nft iptables-legacy; do

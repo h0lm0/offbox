@@ -94,6 +94,7 @@ func CloneVM(opts CloneOpts) (Meta, error) {
 		Volumes:         append([]Volume{}, src.Volumes...),
 		BaseImage:       baseName,
 		ConsolePassword: src.ConsolePassword,
+		Artex:           src.Artex,
 		Created:         NowISO(),
 	}
 	dir := vmDir(meta.Name)

@@ -22,6 +22,7 @@ See also [AGENTS.md](../AGENTS.md) for contributor/agent invariants.
 ├── provision/                  # scripts run inside the builder (tools, cleanup)
 ├── scripts/
 │   ├── download-fedora-image.sh
+│   ├── build-artex-mcps.sh     # build ARTEX MCP binaries into .cache/artex-mcp
 │   ├── setup-egress.sh         # one-time root setup (sudo)
 │   └── uninstall-egress.sh     # remove root host integration
 ├── docker/Dockerfile           # multi-stage container build image
@@ -66,6 +67,7 @@ make test         # Go tests (egress, volumes, snapshots, transfers, tool profil
 make vet
 make fmt
 make completions  # regenerate fish, bash and zsh completions
+make artex-mcps   # build ARTEX MCP binaries from ../../swinowz/ARTEX (override ARTEX_SRC=...)
 make docker-image # build docker/Dockerfile as offbox-builder:local
 make golden-image # rebuild the golden VM image via the Docker build image
 make install      # install binary + completions (PREFIX=/usr/local by default)

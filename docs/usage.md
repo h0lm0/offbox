@@ -64,6 +64,58 @@ state/cache directories (see [Installation](installation.md)). VMs run on
 `qemu:///system` and can also be inspected with `virsh`/`virt-manager` if
 needed.
 
+## ARTEX remote worker integration
+
+offbox can prepare a new VM as an ARTEX SSH execution host in one command.
+
+One-time setup on the host:
+
+```bash
+./offbox artex setup --root /path/to/ARTEX   # save .state/artex.json + build MCP binaries into .cache/artex-mcp
+make build && ./offbox build --docker --force # embed tools + ARTEX MCP binaries into the golden image
+./offbox setup                                # sudo: installs the helper incl. direct Docker->VM forwarding rule
+```
+
+Create a new worker VM:
+
+```bash
+./offbox new lab2 --artex
+```
+
+`--artex` automatically:
+
+- mounts `<ARTEX>/data` on `/app/data` (virtiofs) and writes the fstab entry;
+- authorizes `<ARTEX>/keys/worker.pub` through cloud-init;
+- adds the VM user to the `artex-worker` group (GID `10001`);
+- verifies the first-party MCP binaries (`mcp-nmap`, `mcp-netexec`,
+  `mcp-enum4linux`) are in `/usr/local/bin` (pushing them from
+  `.cache/artex-mcp` if the VM uses an older golden image).
+
+The golden image built after `offbox artex setup` already includes the ARTEX
+MCP binaries and common AD/web/network/cracking tools (`enum4linux-ng` with
+Samba, Impacket, Certipy, BloodHound, sqlmap, mitm6, evil-winrm, ffuf,
+gobuster, whatweb, john, hydra, tshark, SNMP tools) plus `bubblewrap`.
+
+In the ARTEX console, configure the remote worker settings with:
+
+| Field | Value |
+| --- | --- |
+| host | the new VM IP (shown by `offbox new`) |
+| port | `22` |
+| user | `pwn` |
+| root | `/app/data` |
+| key_path | `/app/keys/worker` |
+| known_hosts | `/app/keys/known_hosts` |
+
+Trust/register the VM host key in ARTEX, then start tasks. Signed mission
+scope files live in ARTEX `data/mcp-scopes` and are shared automatically; sign
+new manifests for each target.
+
+Only the ARTEX worker **public** key is injected into each VM; the private key
+stays in ARTEX `keys/worker` and is never copied into the golden image or a VM.
+Reusing one worker key across VMs is the default; separate ARTEX instances can
+use separate keypairs.
+
 ## TUI (Bubble Tea)
 
 `./offbox tui` (or `./offbox`) opens a tabbed dashboard built with Bubble Tea
@@ -190,6 +242,8 @@ Options for `new`/`create`:
 - `--ssh-key-file <file.pub>` to add extra public keys;
 - `--console-password <password>` to enable serial/virsh console login for the
   VM user (stored in the VM state file with mode `0600`; SSH stays key-only);
+- `--artex` to prepare the VM as an ARTEX remote worker (shared data volume,
+  ARTEX worker public key, `artex-worker` group and MCP binaries);
 - `--ssh` to open SSH right after startup (`new`, `up`, `reset`).
 
 ## Shell completion (fish, bash, zsh)

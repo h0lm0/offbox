@@ -82,6 +82,7 @@ func NewRootCmd() *cobra.Command {
 		cmdExport(),
 		cmdImport(),
 		cmdTools(),
+		cmdArtex(),
 		cmdSelfTest(),
 		cmdTUI(),
 	)

@@ -11,7 +11,7 @@ LDFLAGS := -s -w \
 	-X github.com/ncnlvp/offbox/internal/version.Commit=$(COMMIT) \
 	-X github.com/ncnlvp/offbox/internal/version.Date=$(DATE)
 
-.PHONY: build test fmt vet clean completions docker-image golden-image install
+.PHONY: build test fmt vet clean completions docker-image golden-image install artex-mcps
 
 build:
 	CGO_ENABLED=0 $(GO) build -buildvcs=false -trimpath -ldflags "$(LDFLAGS)" -o $(BINDIR)/offbox ./cmd/offbox
@@ -31,6 +31,10 @@ completions: build
 	./$(BINDIR)/offbox completion fish > completions/offbox.fish
 	./$(BINDIR)/offbox completion bash > completions/offbox.bash
 	./$(BINDIR)/offbox completion zsh > completions/_offbox
+
+ARTEX_SRC ?= ../../swinowz/ARTEX
+artex-mcps:
+	./scripts/build-artex-mcps.sh "$(ARTEX_SRC)"
 
 docker-image:
 	$(CONTAINER_ENGINE) build -f docker/Dockerfile -t $(BUILDER_IMAGE) .

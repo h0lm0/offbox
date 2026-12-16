@@ -104,6 +104,23 @@ func BuildBaseImage(force bool, timeout time.Duration, progress func(string)) er
 		return resultError("builder disk creation", res, err)
 	}
 
+	// Optional extra ISO with locally built ARTEX first-party MCP binaries
+	// (.cache/artex-mcp, populated by `offbox artex setup` or make artex-mcps).
+	extraISO := ""
+	if mcpFiles := artexMCPFiles(); len(mcpFiles) > 0 {
+		extraISO = filepath.Join(BuildDir, "artex-mcp.iso")
+		isoCmd, err := isoCommandWithVolid(extraISO, "offbox_artex", mcpFiles...)
+		if err != nil {
+			return err
+		}
+		if res, err := RunCapture(isoCmd[0], isoCmd[1:]...); err != nil {
+			return resultError("ARTEX MCP ISO creation", res, err)
+		}
+		logp(fmt.Sprintf("embedding ARTEX MCP binaries in the builder (%d file(s))", len(mcpFiles)))
+	} else {
+		logp("no ARTEX MCP binaries in " + ArtexMCPCacheDir() + " (run: offbox artex setup --root /path/to/ARTEX)")
+	}
+
 	scripts := []struct {
 		target string
 		src    string
@@ -149,10 +166,33 @@ func BuildBaseImage(force bool, timeout time.Duration, progress func(string)) er
 			}
 		}
 	}
-	lines = append(lines,
-		"runcmd:",
-		`  - [bash, /opt/offbox-provision/run.sh]`,
-	)
+	if extraISO != "" {
+		mountScript := "#!/usr/bin/env bash\n" +
+			"set -euo pipefail\n" +
+			"src=/dev/disk/by-label/offbox_artex\n" +
+			"for _ in $(seq 1 50); do [ -b \"$src\" ] && break; sleep 0.2; done\n" +
+			"[ -b \"$src\" ] || { echo 'ARTEX MCP ISO missing' >&2; exit 1; }\n" +
+			"mkdir -p /opt/offbox-artex-mcp\n" +
+			"mount -o ro \"$src\" /opt/offbox-artex-mcp\n"
+		lines = append(lines,
+			"  - path: /opt/offbox-provision/mount-extras.sh",
+			"    owner: root:root",
+			"    permissions: '0755'",
+			"    content: |",
+		)
+		for _, ln := range strings.Split(strings.TrimSuffix(mountScript, "\n"), "\n") {
+			if ln == "" {
+				lines = append(lines, "")
+			} else {
+				lines = append(lines, "      "+ln)
+			}
+		}
+	}
+	lines = append(lines, "runcmd:")
+	if extraISO != "" {
+		lines = append(lines, `  - [bash, /opt/offbox-provision/mount-extras.sh]`)
+	}
+	lines = append(lines, `  - [bash, /opt/offbox-provision/run.sh]`)
 	userData := strings.Join(lines, "\n") + "\n"
 	instance := fmt.Sprintf("offbox-builder-%d-%d", os.Getpid(), time.Now().Unix())
 	metaData := fmt.Sprintf("instance-id: %s\nlocal-hostname: offbox-builder\n", instance)
@@ -186,12 +226,21 @@ func BuildBaseImage(force bool, timeout time.Duration, progress func(string)) er
 		"-m", "4096",
 		"-drive", fmt.Sprintf("file=%s,if=virtio,format=qcow2,discard=unmap", diskAbs),
 		"-drive", fmt.Sprintf("file=%s,media=cdrom,format=raw,readonly=on", seedAbs),
+	}
+	if extraISO != "" {
+		extraAbs, err := filepath.Abs(extraISO)
+		if err != nil {
+			return err
+		}
+		qemuArgs = append(qemuArgs, "-drive", fmt.Sprintf("file=%s,media=cdrom,format=raw,readonly=on", extraAbs))
+	}
+	qemuArgs = append(qemuArgs,
 		"-nic", "user,model=virtio-net-pci",
 		"-display", "none",
 		"-serial", "none",
 		"-monitor", "none",
 		"-no-reboot",
-	}
+	)
 	cmd := exec.Command("qemu-system-x86_64", qemuArgs...)
 	cmd.Stdout = io.Discard
 	var stderr bytes.Buffer
