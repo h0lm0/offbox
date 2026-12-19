@@ -2,6 +2,19 @@
 
 All notable changes to offbox are documented in this file.
 
+## [0.3.0](https://github.com/h0lm0/offbox/compare/v0.2.0...v0.3.0) (2026-12-19)
+
+
+### Features
+
+* **demo:** add terminal demo GIF to README ([4fb986c](https://github.com/h0lm0/offbox/commit/4fb986ca374e7d7a477823ebdd87a652a9080a51))
+* **release:** automate releases with release-please ([c1e219e](https://github.com/h0lm0/offbox/commit/c1e219e4361b64935f69e907a40aa734a6ca3c91))
+
+
+### Bug Fixes
+
+* **build:** strip leading v from build version ([dd8de7a](https://github.com/h0lm0/offbox/commit/dd8de7a75c124cb94c7ad26e62e920cb059faf19))
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
