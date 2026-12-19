@@ -126,6 +126,14 @@ Releases are automated with
   Enable "Allow GitHub Actions to create and approve pull requests" in the
   repository Actions settings.
 
+The README demo GIF is generated from the terminal with
+[VHS](https://github.com/charmbracelet/vhs) and the reproducible tape in
+`docs/demo.tape`:
+
+```bash
+vhs docs/demo.tape
+```
+
 ## Legacy POC
 
 The original Terraform POC and the old Python helper are archived, unmaintained,

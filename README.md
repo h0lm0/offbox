@@ -11,6 +11,12 @@ Fedora VMs for offensive work: red teaming, pentests, reconnaissance and AD
 labs. It combines ready-to-use tooling with real KVM virtualization and
 libvirt.
 
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="offbox demo: creating a restricted disposable VM, running tools over SSH, snapshotting and cloning it, then browsing the TUI" width="900">
+</p>
+
+<p align="center"><em>Create a network-restricted VM, run tools over SSH, snapshot/clone it and browse the TUI (<a href="docs/demo.tape">demo.tape</a>).</em></p>
+
 - **Immutable golden image** with tools preinstalled, served through a
   copy-on-write qcow2 overlay per VM.
 - **Fast lifecycle**: create, SSH, reset and destroy in seconds; CLI and a
