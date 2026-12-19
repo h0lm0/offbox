@@ -32,6 +32,7 @@ type Meta struct {
 	Volumes         []Volume  `json:"volumes,omitempty"`
 	BaseImage       string    `json:"base_image,omitempty"`
 	ConsolePassword string    `json:"console_password,omitempty"`
+	Keymap          string    `json:"keymap,omitempty"`
 	Artex           bool      `json:"artex,omitempty"`
 	Created         string    `json:"created"`
 }
@@ -51,6 +52,7 @@ type CreateOpts struct {
 	SSHKeyFile      string
 	Volumes         []string
 	ConsolePassword string
+	Keymap          string
 	ExtraSSHKeys    []string
 	Artex           bool
 }

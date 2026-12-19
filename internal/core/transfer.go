@@ -271,6 +271,9 @@ func ImportVM(archivePath, newName string) (Meta, error) {
 	if meta.User == "" {
 		meta.User = DefaultUser
 	}
+	if meta.Keymap == "" {
+		meta.Keymap = DefaultKeymap
+	}
 	if meta.Net.Mode == "" {
 		meta.Net.Mode = "allow"
 	}

@@ -88,8 +88,9 @@ commands/flags/arguments, run `make completions`.
 - `make vet` and `make fmt` keep the tree clean.
 - Validate generated completions with `fish -n completions/offbox.fish`,
   `bash -n completions/offbox.bash` and `zsh -n completions/_offbox`.
-- `./offbox selftest` boots a disposable VM, validates tools/Tor/wordlists/
-  hashcat/volumes/network and reset, then removes it (use `--keep` to inspect).
+- `./offbox selftest` boots a disposable VM, validates tools/Docker/Tor/
+  wordlists/hashcat/volumes/network and reset, then removes it (use `--keep`
+  to inspect).
 - GitHub Actions runs tests, vet and build on pushes and pull requests
   (`.github/workflows/ci.yml`).
 

@@ -46,6 +46,16 @@ Create a VM with the XFCE desktop (SPICE access):
 ./offbox gui desktop     # launches spicy on spice://127.0.0.1:<port>
 ```
 
+GUI VMs autologin as `pwn` and have the XFCE screensaver/lock screen disabled
+(and user switching disabled in LightDM), because `pwn` has a locked password
+for key-only SSH. Idle periods therefore do not lock or log out the desktop.
+If a VM is stuck at the LightDM greeter (for example after a manual logout),
+restart LightDM from SSH to trigger autologin again:
+
+```bash
+./offbox ssh desktop -- 'sudo systemctl restart lightdm'
+```
+
 Create a VM restricted to selected domains/IPs:
 
 ```bash
@@ -121,13 +131,15 @@ use separate keypairs.
 `./offbox tui` (or `./offbox`) opens a tabbed dashboard built with Bubble Tea
 and Lip Gloss:
 
-- **VMs** — VM table plus a live details pane (state, type, network/allowlist,
-  resources, base image, IP, console status, volumes, snapshots). A full
-  creation form handles name, CLI/GUI, network mode (`allow`/`restricted`/
-  `none` with domains and IP/CIDR lists), vCPUs, memory, disk, volume specs and
-  an optional console password. From the same tab you can SSH/start, stop,
-  open the serial console or SPICE GUI, reset, destroy, clone, attach/detach
-  volumes and create/restore/delete snapshots.
+- **VMs** — VM table plus a live details pane (state, type, keyboard layout,
+  network/allowlist, resources, base image, IP, console status, volumes,
+  snapshots). A full creation form handles name, CLI/GUI, keyboard layout,
+  network mode (`allow`/`restricted`/`none` with domains and IP/CIDR lists),
+  vCPUs, memory, disk, volume specs and an optional console password. From the
+  same tab you can SSH/start, stop, change the network policy, open the serial
+  console or SPICE GUI, reset, destroy, clone, attach/detach volumes and
+  create/restore/delete snapshots. The SPICE viewer launched with `G` runs in
+  the background so the TUI remains usable.
 - **Volumes** — named volumes with their host path and the VMs using them;
   create and delete named volumes.
 - **Images** — versioned golden images (current marker, size, usage, modified
@@ -142,7 +154,8 @@ and Lip Gloss:
 | `Enter` | SSH into a running VM, or start a stopped one |
 | `n` / `g` | open the full create form for a CLI / GUI VM |
 | `u` / `s` | start / stop the selected VM |
-| `x` / `G` | serial console / SPICE display for a GUI VM |
+| `m` | change the selected VM network policy (`allow`/`restricted`/`none` + allowlists) |
+| `x` / `G` | serial console / SPICE display for a GUI VM (viewer runs in the background, TUI stays available) |
 | `R` / `d` | reset / destroy (confirmation required) |
 | `c` | clone configuration + disk (`--fresh` equivalent is CLI) |
 | `v` / `V` | attach / detach a virtiofs volume (stopped VM) |
@@ -153,9 +166,30 @@ and Lip Gloss:
 
 In the create form: `↑`/`↓` or `Tab` moves between fields, `←`/`→` toggles
 CLI/GUI and network mode or adjusts numeric values, `Ctrl+S` creates and starts
-the VM, `Esc` cancels. Pressing `y` confirms destructive dialogs; the TUI
-launches SSH/console/GUI sessions through `tea.ExecProcess` so the terminal is
-restored cleanly afterwards.
+the VM, `Esc` cancels. In the network policy dialog (`m`), `←`/`→` or space
+cycles `allow`/`restricted`/`none`; restricted mode adds editable domain and
+IP/CIDR fields, and `Ctrl+S` applies the change. Pressing `y` confirms
+destructive dialogs; SSH and the serial console suspend/restore the terminal
+through `tea.ExecProcess`, while the SPICE viewer is launched detached so the
+TUI regains control immediately.
+
+## Keyboard layout
+
+New VMs default to the French AZERTY layout (`fr`) for both the serial/Linux
+console and X11/LightDM. Override it at creation time with `--keymap`:
+
+```bash
+./offbox new desktop --gui --keymap fr    # default (AZERTY)
+./offbox new desktop --gui --keymap us    # QWERTY US
+./offbox new lab1 --keymap de
+```
+
+The layout is stored in the VM state (`offbox info <vm>` shows it) and written
+by cloud-init to `/etc/vconsole.conf` and
+`/etc/X11/xorg.conf.d/00-keyboard.conf`. Inside a running VM, switch it live
+with `sudo localectl set-keymap us` for the console,
+`setxkbmap us` (or XFCE Settings → Keyboard) for the current X session, or
+reset/recreate the VM to apply the stored `--keymap`.
 
 ## Serial console rescue
 
@@ -237,6 +271,7 @@ Options for `new`/`create`:
 - `--net allow|restricted|none` (default `allow`);
 - `--domain <fqdn>` and `--ip <ip/cidr>` (repeatable, `restricted` mode);
 - `-v`/`--volume HOST:GUEST[:ro|rw]` (repeatable, see below);
+- `--keymap LAYOUT` (default `fr`; console + X11 keyboard layout, e.g. `fr`, `us`, `de`, `gb`);
 - `--cpus N` (default 2), `--mem MIB` (default 4096), `--disk GIB` (default 20);
 - `--user <name>` (default `pwn`);
 - `--ssh-key-file <file.pub>` to add extra public keys;

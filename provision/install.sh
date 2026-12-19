@@ -63,10 +63,46 @@ netexec: ${NETEXEC_REF}
 seclists: ${SECLISTS_REF}
 rockyou: ${ROCKYOU_REF}
 metasploit: rapid7-omnibus-installer
+docker_repo: docker-ce-official
 EOF
 
 # ---------------------------------------------------------------------------
-# 2. Metasploit Framework (Rapid7 official RPM repository)
+# 2. Docker Engine (official Docker CE repository for Fedora)
+# ---------------------------------------------------------------------------
+log "installing Docker Engine"
+docker_repo_ok=0
+for attempt in 1 2 3; do
+  if curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
+    https://download.docker.com/linux/fedora/docker-ce.repo \
+    -o /etc/yum.repos.d/docker-ce.repo; then
+    docker_repo_ok=1
+    break
+  fi
+  log "Docker CE repo download attempt ${attempt} failed; retrying..."
+  sleep $((attempt * 3))
+done
+if [ "${docker_repo_ok}" -ne 1 ]; then
+  log "failed to download the Docker CE repository"
+  exit 1
+fi
+docker_ok=0
+for attempt in 1 2 3; do
+  if dnf -y --setopt=install_weak_deps=False install \
+      docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin; then
+    docker_ok=1
+    break
+  fi
+  log "Docker Engine install attempt ${attempt} failed; retrying..."
+  sleep $((attempt * 3))
+done
+if [ "${docker_ok}" -ne 1 ]; then
+  log "failed to install Docker Engine"
+  exit 1
+fi
+systemctl enable docker.service
+
+# ---------------------------------------------------------------------------
+# 3. Metasploit Framework (Rapid7 official RPM repository)
 # ---------------------------------------------------------------------------
 if ! command -v msfconsole >/dev/null 2>&1; then
   log "installing Metasploit Framework"
@@ -91,7 +127,7 @@ if ! command -v msfconsole >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------------------
-# 3. NetExec (isolated pipx environment, binaries in /usr/local/bin)
+# 4. NetExec (isolated pipx environment, binaries in /usr/local/bin)
 # ---------------------------------------------------------------------------
 if ! command -v nxc >/dev/null 2>&1; then
   log "installing NetExec ${NETEXEC_REF}"
@@ -148,7 +184,7 @@ if ! command -v evil-winrm >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------------------
-# 4. ExploitDB + searchsploit
+# 5. ExploitDB + searchsploit
 # ---------------------------------------------------------------------------
 if [ ! -f /opt/exploitdb/files_exploits.csv ]; then
   log "installing ExploitDB"
@@ -192,13 +228,13 @@ ln -sf /opt/exploitdb/searchsploit /usr/local/bin/searchsploit
 chmod 0755 /opt/exploitdb/searchsploit
 
 # ---------------------------------------------------------------------------
-# 5. ProjectDiscovery suite + nuclei templates
+# 6. ProjectDiscovery suite + nuclei templates
 # ---------------------------------------------------------------------------
 log "installing ProjectDiscovery suite"
 bash /opt/offbox-provision/install-projectdiscovery.sh
 
 # ---------------------------------------------------------------------------
-# 5b. ARTEX worker integration: first-party MCP binaries + shared group
+# 6b. ARTEX worker integration: first-party MCP binaries + shared group
 # ---------------------------------------------------------------------------
 log "creating artex-worker group and installing ARTEX MCP binaries"
 getent group 10001 >/dev/null 2>&1 || groupadd -g 10001 artex-worker
@@ -216,7 +252,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 6. Shell defaults, motd, system services
+# 7. Shell defaults, motd, system services
 # ---------------------------------------------------------------------------
 cat > /etc/profile.d/offbox.sh <<'EOF'
 # offbox defaults
@@ -290,7 +326,8 @@ cat > /etc/motd <<'EOF'
          Impacket, Certipy, enum4linux-ng, BloodHound, evil-winrm, ffuf, gobuster,
          whatweb, sqlmap, mitm6, john, hydra, tshark, snmp tools,
          ARTEX MCPs (mcp-nmap, mcp-netexec, mcp-enum4linux).
-         Tor (SOCKS5 127.0.0.1:9050), torsocks, proxychains, hashcat.
+         Tor (SOCKS5 127.0.0.1:9050), torsocks, proxychains, hashcat,
+         Docker Engine (docker, docker compose, docker buildx).
 
   Wordlists: /usr/share/wordlists/rockyou.txt, /usr/share/seclists (SecLists)
   Nuclei templates: /opt/nuclei-templates (or ~/nuclei-templates)
@@ -328,6 +365,8 @@ EOF
   printf 'hashcat: %s\n' "$(hashcat --version 2>/dev/null | head -n 1 || echo unknown)"
   printf 'nmap: %s\n' "$(nmap --version 2>/dev/null | head -n 1 || echo unknown)"
   printf 'nxc: %s\n' "$(nxc --version 2>/dev/null | head -n 1 || echo unknown)"
+  printf 'docker: %s\n' "$(docker --version 2>/dev/null | head -n 1 || echo unknown)"
+  printf 'docker-compose: %s\n' "$(docker compose version 2>/dev/null | head -n 1 || echo unknown)"
   printf 'rockyou: %s\n' "18e28f9053a2449451e39a15210d168224a703d1"
   printf 'seclists: %s\n' "c1c46f91759826d6a5f67871525e662a2f3817e8"
   if [ -f /opt/offbox-artex-mcp/artex-commit ]; then cat /opt/offbox-artex-mcp/artex-commit; fi

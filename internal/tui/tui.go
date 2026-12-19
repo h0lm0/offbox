@@ -4,7 +4,6 @@ package tui
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +27,7 @@ const (
 	modeList screenMode = iota
 	modePrompt
 	modeForm
+	modeNetForm
 	modeConfirm
 	modeBusy
 	modeHelp
@@ -50,6 +50,7 @@ type confirmState struct {
 const (
 	fieldName = iota
 	fieldKind
+	fieldKeymap
 	fieldNet
 	fieldDomains
 	fieldIPs
@@ -64,6 +65,7 @@ const (
 type createForm struct {
 	name     string
 	kind     string // CLI or GUI
+	keymap   string // console/X11 keyboard layout
 	net      string // allow, restricted, none
 	domains  string
 	ips      string
@@ -82,17 +84,18 @@ func newCreateForm(gui bool) createForm {
 		kind = "GUI"
 	}
 	return createForm{
-		kind:  kind,
-		net:   "allow",
-		cpus:  strconv.Itoa(core.DefaultVCPUs),
-		mem:   strconv.Itoa(core.DefaultMemoryMiB),
-		disk:  strconv.Itoa(core.DefaultDiskGiB),
-		focus: fieldName,
+		kind:   kind,
+		keymap: core.DefaultKeymap,
+		net:    "allow",
+		cpus:   strconv.Itoa(core.DefaultVCPUs),
+		mem:    strconv.Itoa(core.DefaultMemoryMiB),
+		disk:   strconv.Itoa(core.DefaultDiskGiB),
+		focus:  fieldName,
 	}
 }
 
 func (f *createForm) activeFields() []int {
-	out := []int{fieldName, fieldKind, fieldNet}
+	out := []int{fieldName, fieldKind, fieldKeymap, fieldNet}
 	if f.net == "restricted" {
 		out = append(out, fieldDomains, fieldIPs)
 	}
@@ -125,6 +128,8 @@ func (f *createForm) textValuePtr(field int) *string {
 	switch field {
 	case fieldName:
 		return &f.name
+	case fieldKeymap:
+		return &f.keymap
 	case fieldDomains:
 		return &f.domains
 	case fieldIPs:
@@ -250,6 +255,10 @@ func (f *createForm) buildOpts() (core.CreateOpts, error) {
 	if err != nil {
 		return core.CreateOpts{}, err
 	}
+	keymap, err := core.NormalizeKeymap(f.keymap)
+	if err != nil {
+		return core.CreateOpts{}, err
+	}
 	var domains, ips []string
 	if f.net == "restricted" {
 		domains = splitListField(f.domains)
@@ -267,11 +276,129 @@ func (f *createForm) buildOpts() (core.CreateOpts, error) {
 		User:            core.DefaultUser,
 		Volumes:         strings.Fields(f.volumes),
 		ConsolePassword: f.password,
+		Keymap:          keymap,
 	}
 	if opts.GUI {
 		opts.ForceCLI = false
 	}
 	return opts, nil
+}
+
+const (
+	netFieldMode = iota
+	netFieldDomains
+	netFieldIPs
+)
+
+type netFormState struct {
+	vmName  string
+	mode    string // allow, restricted, none
+	domains string
+	ips     string
+	focus   int
+	err     string
+}
+
+func newNetFormState(meta core.Meta) netFormState {
+	mode := meta.Net.Mode
+	if mode == "" {
+		mode = "allow"
+	}
+	return netFormState{
+		vmName:  meta.Name,
+		mode:    mode,
+		domains: strings.Join(meta.Net.Domains, ", "),
+		ips:     strings.Join(meta.Net.IPs, ", "),
+		focus:   netFieldMode,
+	}
+}
+
+func (f *netFormState) activeFields() []int {
+	if f.mode == "restricted" {
+		return []int{netFieldMode, netFieldDomains, netFieldIPs}
+	}
+	return []int{netFieldMode}
+}
+
+func (f *netFormState) isActive(field int) bool {
+	for _, x := range f.activeFields() {
+		if x == field {
+			return true
+		}
+	}
+	return false
+}
+
+func (f *netFormState) moveFocus(dir int) {
+	active := f.activeFields()
+	idx := 0
+	for i, x := range active {
+		if x == f.focus {
+			idx = i
+			break
+		}
+	}
+	idx = (idx + dir + len(active)) % len(active)
+	f.focus = active[idx]
+}
+
+func (f *netFormState) cycleMode(dir int) {
+	f.mode = cycleValue([]string{"allow", "restricted", "none"}, f.mode, dir)
+	if !f.isActive(f.focus) {
+		f.focus = netFieldMode
+	}
+}
+
+func (f *netFormState) textValuePtr(field int) *string {
+	switch field {
+	case netFieldDomains:
+		return &f.domains
+	case netFieldIPs:
+		return &f.ips
+	}
+	return nil
+}
+
+func (f *netFormState) appendRunes(s string) {
+	if f.focus == netFieldMode || !f.isActive(f.focus) {
+		return
+	}
+	if ptr := f.textValuePtr(f.focus); ptr != nil {
+		*ptr += s
+	}
+}
+
+func (f *netFormState) backspace() {
+	if f.focus == netFieldMode {
+		return
+	}
+	ptr := f.textValuePtr(f.focus)
+	if ptr == nil {
+		return
+	}
+	r := []rune(*ptr)
+	if len(r) > 0 {
+		*ptr = string(r[:len(r)-1])
+	}
+}
+
+func (f *netFormState) build() (string, []string, []string, error) {
+	mode, err := core.NormalizeNetMode(f.mode)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	if mode != "restricted" {
+		return mode, nil, nil, nil
+	}
+	domains, err := core.ValidateDomains(splitListField(f.domains))
+	if err != nil {
+		return "", nil, nil, err
+	}
+	ips, err := core.ValidateIPs(splitListField(f.ips))
+	if err != nil {
+		return "", nil, nil, err
+	}
+	return mode, domains, ips, nil
 }
 
 type model struct {
@@ -291,6 +418,7 @@ type model struct {
 
 	prompt  promptState
 	form    createForm
+	netForm netFormState
 	confirm confirmState
 }
 
@@ -446,16 +574,8 @@ func (m model) openGUI(meta core.Meta) (tea.Model, tea.Cmd) {
 	}
 	for _, bin := range []string{"spicy", "remote-viewer", "virt-viewer"} {
 		if path, ok := core.LookPath(bin); ok {
-			argv := []string{"--uri", uri}
-			if bin != "spicy" {
-				argv = []string{"--connect", uri}
-			}
-			cmd := exec.Command(path, argv...)
-			m.mode = modeBusy
-			m.busyText = "Opening SPICE display..."
-			return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-				return execDoneMsg{label: "GUI " + meta.Name, err: err}
-			})
+			m.setStatus("", false)
+			return m, openGUICommand(meta, path, bin, uri)
 		}
 	}
 	m.setStatus("SPICE URI: "+uri+" (install spicy or virt-viewer to open it)", false)
@@ -483,6 +603,19 @@ func (m model) handleVMKeys(key string, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "g":
 		m.mode = modeForm
 		m.form = newCreateForm(true)
+		m.setStatus("", false)
+		return m, nil
+	case "m":
+		if sel == nil {
+			return m, nil
+		}
+		meta, ok := m.selectedMeta()
+		if !ok {
+			m.setStatus("VM metadata missing; press r to refresh", true)
+			return m, nil
+		}
+		m.mode = modeNetForm
+		m.netForm = newNetFormState(meta)
 		m.setStatus("", false)
 		return m, nil
 	case "enter":
@@ -902,6 +1035,81 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				f.err = ""
 				if f.focus == fieldKind || f.focus == fieldNet {
 					f.cycle(f.focus, 1)
+				} else {
+					f.appendRunes(" ")
+				}
+				return m, nil
+			case "backspace", "ctrl+h":
+				f.err = ""
+				f.backspace()
+				return m, nil
+			case "ctrl+u":
+				f.err = ""
+				if ptr := f.textValuePtr(f.focus); ptr != nil {
+					*ptr = ""
+				}
+				return m, nil
+			default:
+				if txt := keyText(msg, key); txt != "" {
+					f.err = ""
+					f.appendRunes(txt)
+				}
+				return m, nil
+			}
+
+		case modeNetForm:
+			f := &m.netForm
+			submit := func() (tea.Model, tea.Cmd) {
+				mode, domains, ips, err := f.build()
+				if err != nil {
+					f.err = err.Error()
+					return m, nil
+				}
+				f.err = ""
+				m.mode = modeBusy
+				m.busyText = fmt.Sprintf("Updating network for %s...", f.vmName)
+				return m, setNetCommand(f.vmName, mode, domains, ips)
+			}
+			switch key {
+			case "esc":
+				m.mode = modeList
+				m.netForm = netFormState{}
+				m.setStatus("cancelled", false)
+				return m, nil
+			case "ctrl+s":
+				return submit()
+			case "enter":
+				active := f.activeFields()
+				if len(active) > 0 && f.focus == active[len(active)-1] {
+					return submit()
+				}
+				f.err = ""
+				f.moveFocus(1)
+				return m, nil
+			case "tab", "down":
+				f.err = ""
+				f.moveFocus(1)
+				return m, nil
+			case "shift+tab", "up":
+				f.err = ""
+				f.moveFocus(-1)
+				return m, nil
+			case "left":
+				f.err = ""
+				if f.focus == netFieldMode {
+					f.cycleMode(-1)
+				}
+				return m, nil
+			case "right":
+				f.err = ""
+				if f.focus == netFieldMode {
+					f.cycleMode(1)
+				}
+				return m, nil
+			case " ":
+				f.err = ""
+				if f.focus == netFieldMode {
+					f.cycleMode(1)
 				} else {
 					f.appendRunes(" ")
 				}

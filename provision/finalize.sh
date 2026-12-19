@@ -33,7 +33,7 @@ truncate -s 0 /var/log/dnf.log /var/log/dnf.rpm.log 2>/dev/null || true
 # Reset the default target to CLI; per-VM cloud-init switches GUI VMs.
 systemctl set-default multi-user.target >/dev/null 2>&1 || true
 systemctl disable lightdm >/dev/null 2>&1 || true
-systemctl enable sshd qemu-guest-agent >/dev/null 2>&1 || true
+systemctl enable sshd qemu-guest-agent docker >/dev/null 2>&1 || true
 
 sync
 /bin/true

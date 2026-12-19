@@ -111,13 +111,18 @@ func RunSelfTest(opts SelfTestOpts) error {
 
 	baseCheck := `set -e
 missing=""
-for c in nmap nxc nuclei naabu httpx subfinder searchsploit msfconsole go gcc g++ python3 tor torsocks proxychains4 hashcat; do
+for c in nmap nxc nuclei naabu httpx subfinder searchsploit msfconsole go gcc g++ python3 tor torsocks proxychains4 hashcat docker; do
   if ! command -v "$c" >/dev/null 2>&1; then missing="$missing $c"; fi
 done
 if [ -n "$missing" ]; then echo "missing commands:$missing"; exit 1; fi
 test -s /usr/share/wordlists/rockyou.txt || { echo "rockyou missing"; exit 1; }
 test -d /usr/share/seclists/Discovery || { echo "SecLists missing"; exit 1; }
 systemctl is-active --quiet tor || { echo "tor service not active"; exit 1; }
+systemctl is-active --quiet docker || { echo "docker service not active"; exit 1; }
+docker info >/dev/null 2>&1 || { echo "docker daemon not working"; exit 1; }
+docker compose version >/dev/null 2>&1 || { echo "docker compose not available"; exit 1; }
+grep -qx 'KEYMAP=fr' /etc/vconsole.conf || { echo "default fr console keymap missing"; exit 1; }
+grep -q 'XkbLayout.*"fr"' /etc/X11/xorg.conf.d/00-keyboard.conf || { echo "default fr X11 keymap missing"; exit 1; }
 hashcat -I >/tmp/offbox-hashcat.txt 2>&1 || true
 grep -qi 'CPU' /tmp/offbox-hashcat.txt || { echo "hashcat OpenCL CPU backend not detected"; cat /tmp/offbox-hashcat.txt; exit 1; }
 mountpoint -q /mnt/offbox-selftest-rw || { echo "rw volume not mounted"; exit 1; }
@@ -134,7 +139,7 @@ echo SELFTEST_OK
 	if !strings.Contains(out, "SELFTEST_OK") {
 		return fmt.Errorf("unexpected selftest output: %s", out)
 	}
-	logp("toolset, Tor, wordlists, volumes, hashcat OpenCL and network OK")
+	logp("toolset, Docker, keymap, Tor, wordlists, volumes, hashcat OpenCL and network OK")
 
 	logp("testing reset (fresh disk, volumes preserved)")
 	if _, err := selftestSSH(meta, ip, "touch /tmp/offbox-selftest-reset-marker", 20*time.Second); err != nil {

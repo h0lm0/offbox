@@ -13,6 +13,7 @@ import (
 const (
 	StockImageName    = "Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2"
 	DefaultUser       = "pwn"
+	DefaultKeymap     = "fr"
 	DefaultVCPUs      = 2
 	DefaultMemoryMiB  = 4096
 	DefaultDiskGiB    = 20
@@ -38,6 +39,7 @@ var (
 	NameRe   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
 	DomainRe = regexp.MustCompile(`^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$`)
 	UserRe   = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
+	KeymapRe = regexp.MustCompile(`^[a-z][a-z0-9_-]{1,31}$`)
 
 	initOnce sync.Once
 	initErr  error
@@ -187,6 +189,26 @@ func ValidateName(name string) error {
 		return errors.New("invalid name (letters/digits/._- only, 1 to 41 chars, starting with a letter or digit)")
 	}
 	return nil
+}
+
+// NormalizeKeymap validates a console/X11 keyboard layout name.
+func NormalizeKeymap(keymap string) (string, error) {
+	k := strings.ToLower(strings.TrimSpace(keymap))
+	if k == "" {
+		return DefaultKeymap, nil
+	}
+	if !KeymapRe.MatchString(k) {
+		return "", fmt.Errorf("invalid keymap %q (use a layout name like fr, us, de, gb)", keymap)
+	}
+	return k, nil
+}
+
+// KeymapForMeta returns the keyboard layout of a VM, defaulting to DefaultKeymap.
+func KeymapForMeta(meta Meta) string {
+	if meta.Keymap == "" {
+		return DefaultKeymap
+	}
+	return meta.Keymap
 }
 
 // NormalizeNetMode maps aliases to allow|restricted|none.

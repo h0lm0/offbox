@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"os/exec"
+	"strings"
+	"syscall"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -185,6 +187,45 @@ func detachVolumeCommand(vmName, target string) tea.Cmd {
 			return actionDone("", err)
 		}
 		return actionDone(fmt.Sprintf("volume at %s detached from %s", target, meta.Name), nil)
+	}
+}
+
+func setNetCommand(vmName, mode string, domains, ips []string) tea.Cmd {
+	return func() tea.Msg {
+		meta, err := core.LoadMeta(vmName)
+		if err != nil {
+			return actionDone("", err)
+		}
+		newMeta, err := core.SetNet(meta, mode, domains, ips)
+		if err != nil {
+			return actionDone("", err)
+		}
+		msg := fmt.Sprintf("network for %s updated: %s", newMeta.Name, newMeta.Net.Mode)
+		if len(newMeta.Net.Domains) > 0 {
+			msg += " (domains: " + strings.Join(newMeta.Net.Domains, ", ") + ")"
+		}
+		if len(newMeta.Net.IPs) > 0 {
+			msg += " (ip/cidr: " + strings.Join(newMeta.Net.IPs, ", ") + ")"
+		}
+		return actionDone(msg, nil)
+	}
+}
+
+func openGUICommand(meta core.Meta, path, bin, uri string) tea.Cmd {
+	return func() tea.Msg {
+		argv := []string{"--uri", uri}
+		if bin != "spicy" {
+			argv = []string{"--connect", uri}
+		}
+		cmd := exec.Command(path, argv...)
+		// Detach the viewer from the TUI terminal/session so offbox keeps the
+		// terminal usable while the SPICE window stays open.
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+		if err := cmd.Start(); err != nil {
+			return actionDone("", fmt.Errorf("cannot launch %s: %w", bin, err))
+		}
+		go func() { _ = cmd.Wait() }()
+		return actionDone(fmt.Sprintf("SPICE display opened for %s with %s (background)", meta.Name, bin), nil)
 	}
 }
 

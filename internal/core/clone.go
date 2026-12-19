@@ -94,6 +94,7 @@ func CloneVM(opts CloneOpts) (Meta, error) {
 		Volumes:         append([]Volume{}, src.Volumes...),
 		BaseImage:       baseName,
 		ConsolePassword: src.ConsolePassword,
+		Keymap:          src.Keymap,
 		Artex:           src.Artex,
 		Created:         NowISO(),
 	}

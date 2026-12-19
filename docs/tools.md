@@ -19,6 +19,10 @@
   without a GPU), rockyou wordlist (`/usr/share/wordlists/rockyou.txt`) and
   SecLists (`/opt/SecLists`, linked as `/usr/share/seclists` and
   `/usr/share/wordlists/seclists`).
+- **Containers**: Docker Engine (`docker`, `docker compose`, `docker buildx`)
+  from the official Docker CE repository, with `docker.service` enabled. The
+  default `pwn` user is added to the `docker` group by cloud-init, so
+  `docker run` works without `sudo`.
 - **Anonymity / proxying**: `tor` (`tor.service` enabled, local SOCKS5 on
   `127.0.0.1:9050`), `torsocks`, `proxychains`/`proxychains4` (configured to
   use the local Tor SOCKS5 proxy). Usage:
@@ -28,7 +32,11 @@
 - **Languages**: Go 1.26, GCC/G++ (C/C++), Python 3.14 + pip, Ruby (bundled by
   Metasploit), make/cmake.
 - **Desktop (optional, `--gui`)**: XFCE, LightDM with autologin for `pwn`,
-  Firefox, SPICE agent.
+  Firefox, SPICE agent. The XFCE screensaver/lock screen and LightDM user
+  switching are disabled since `pwn` uses key-only SSH with a locked password.
+  Keyboard layout defaults to French AZERTY (`fr`) for both console and X11;
+  override with `--keymap us` (or `de`, `gb`, ...) at creation, or switch live
+  with `localectl`/`setxkbmap`.
 
 - **ARTEX integration**: `mcp-nmap`, `mcp-netexec` and `mcp-enum4linux`
   (built from the local ARTEX checkout during `offbox artex setup`/`offbox

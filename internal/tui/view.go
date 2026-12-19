@@ -161,6 +161,7 @@ func (m model) renderVMDetails() string {
 		typ = "GUI (XFCE + SPICE)"
 	}
 	fmt.Fprintf(&b, "%s %s\n", labelStyle.Render("Type     :"), typ)
+	fmt.Fprintf(&b, "%s %s\n", labelStyle.Render("Keyboard :"), core.KeymapForMeta(meta))
 	mode := meta.Net.Mode
 	if mode == "" {
 		mode = "allow"
@@ -211,7 +212,7 @@ func (m model) renderVMDetails() string {
 		}
 		b.WriteString("  " + strings.Join(parts, ", ") + "\n")
 	}
-	b.WriteString("\n" + faintStyle.Render("Enter ssh/start · u start · s stop · x console · G gui"))
+	b.WriteString("\n" + faintStyle.Render("Enter ssh/start · u start · s stop · x console · G gui · m network"))
 	return b.String()
 }
 
@@ -404,6 +405,13 @@ func (m model) renderFooter() string {
 			keyHint("Ctrl+S", "create & start"),
 			keyHint("Esc", "cancel"),
 		}, dimStyle.Render(" · "))
+	case modeNetForm:
+		return strings.Join([]string{
+			keyHint("↑↓/Tab", "field"),
+			keyHint("←→/space", "toggle network mode"),
+			keyHint("Ctrl+S", "apply"),
+			keyHint("Esc", "cancel"),
+		}, dimStyle.Render(" · "))
 	case modePrompt:
 		return strings.Join([]string{keyHint("Enter", "confirm"), keyHint("Esc", "cancel")}, dimStyle.Render(" · "))
 	case modeConfirm:
@@ -419,7 +427,7 @@ func (m model) renderFooter() string {
 		hints = []string{
 			keyHint("Enter", "ssh/start"), keyHint("n", "new CLI"), keyHint("g", "new GUI"),
 			keyHint("u", "start"), keyHint("s", "stop"), keyHint("x", "console"),
-			keyHint("R", "reset"), keyHint("d", "destroy"),
+			keyHint("m", "network"), keyHint("R", "reset"), keyHint("d", "destroy"),
 		}
 	case tabVolumes:
 		hints = []string{keyHint("n", "create"), keyHint("d", "delete"), keyHint("↑↓", "move")}
@@ -469,6 +477,8 @@ func (m model) renderFormModal() string {
 			return "Name"
 		case fieldKind:
 			return "Type"
+		case fieldKeymap:
+			return "Keymap"
 		case fieldNet:
 			return "Network"
 		case fieldDomains:
@@ -530,7 +540,7 @@ func (m model) renderFormModal() string {
 		val := valueFor(field)
 		if field == f.focus {
 			cursor := ""
-			if field == fieldName || field == fieldDomains || field == fieldIPs || field == fieldVolumes || field == fieldPassword {
+			if field == fieldName || field == fieldKeymap || field == fieldDomains || field == fieldIPs || field == fieldVolumes || field == fieldPassword {
 				cursor = "█"
 			}
 			b.WriteString(focusLabel.Render("› "+label) + " " + focusValue.Render(val+cursor) + "\n")
@@ -547,10 +557,82 @@ func (m model) renderFormModal() string {
 	} else if f.net == "none" {
 		b.WriteString(dimStyle.Render("  none mode blocks all VM egress; only host/SSH keeps working.") + "\n")
 	}
+	b.WriteString(dimStyle.Render("  keymap: fr (azerty), us (qwerty), de, gb, ... applied to console and X11.") + "\n")
 	if f.err != "" {
 		b.WriteString("\n" + errorBoxStyle.Render("✗ "+f.err) + "\n")
 	}
 	b.WriteString("\n" + dimStyle.Render("Enter next / Ctrl+S create · Tab field · ←→ toggle or adjust number · Esc cancel"))
+	return modalStyle.Width(width).Render(b.String())
+}
+
+func (m model) renderNetFormModal() string {
+	f := &m.netForm
+	width := m.frameWidth() - 8
+	if width < 54 {
+		width = 54
+	}
+	var b strings.Builder
+	b.WriteString(headerStyle.Render("Network policy — "+f.vmName) + "\n\n")
+	labelFor := func(field int) string {
+		switch field {
+		case netFieldMode:
+			return "Mode"
+		case netFieldDomains:
+			return "Domains"
+		case netFieldIPs:
+			return "IP/CIDR"
+		}
+		return ""
+	}
+	valueFor := func(field int) string {
+		switch field {
+		case netFieldMode:
+			return "‹ " + f.mode + " ›"
+		case netFieldDomains:
+			if strings.TrimSpace(f.domains) == "" {
+				return "(comma/space separated, e.g. example.com, api.github.com)"
+			}
+			return f.domains
+		case netFieldIPs:
+			if strings.TrimSpace(f.ips) == "" {
+				return "(comma/space separated, e.g. 1.2.3.4/32)"
+			}
+			return f.ips
+		}
+		return ""
+	}
+	for _, field := range f.activeFields() {
+		label := fmt.Sprintf("%-9s", labelFor(field))
+		val := valueFor(field)
+		if field == f.focus {
+			cursor := ""
+			if field == netFieldDomains || field == netFieldIPs {
+				cursor = "█"
+			}
+			b.WriteString(focusLabel.Render("› "+label) + " " + focusValue.Render(val+cursor) + "\n")
+		} else {
+			style := valueStyle
+			if strings.HasPrefix(val, "(") {
+				style = dimStyle
+			}
+			b.WriteString("  " + labelStyle.Render(label) + " " + style.Render(val) + "\n")
+		}
+	}
+	if f.mode == "restricted" {
+		if strings.TrimSpace(f.domains) == "" && strings.TrimSpace(f.ips) == "" {
+			b.WriteString(dimStyle.Render("  restricted with no domains/IPs blocks all outbound traffic.") + "\n")
+		} else {
+			b.WriteString(dimStyle.Render("  restricted mode only allows the listed domains and IP/CIDR blocks.") + "\n")
+		}
+	} else if f.mode == "none" {
+		b.WriteString(dimStyle.Render("  none mode blocks all VM egress; only host/SSH keeps working.") + "\n")
+	} else {
+		b.WriteString(dimStyle.Render("  allow mode gives the VM full NAT access like the host.") + "\n")
+	}
+	if f.err != "" {
+		b.WriteString("\n" + errorBoxStyle.Render("✗ "+f.err) + "\n")
+	}
+	b.WriteString("\n" + dimStyle.Render("Enter next / Ctrl+S apply · Tab field · ←→/space toggle mode · Esc cancel"))
 	return modalStyle.Width(width).Render(b.String())
 }
 
@@ -595,10 +677,11 @@ func (m model) renderHelp() string {
 		{"VMs", [][2]string{
 			{"↑↓ / j k", "move selection"},
 			{"Enter", "SSH into running VM (or start it)"},
-			{"n / g", "create a CLI / GUI VM (full form: network, resources, volumes, console password)"},
+			{"n / g", "create a CLI / GUI VM (full form: keyboard, network, resources, volumes, console password)"},
 			{"u / s", "start / stop"},
+			{"m", "change network policy (allow/restricted/none + domains/IPs)"},
 			{"x", "open serial console (virsh console)"},
-			{"G", "open SPICE display for a GUI VM"},
+			{"G", "open SPICE display for a GUI VM (viewer runs in background, TUI stays active)"},
 			{"R / d", "reset (fresh disk, volumes kept) / destroy"},
 			{"c", "clone VM configuration + disk (stopped source)"},
 			{"v / V", "attach / detach a virtiofs volume (stopped VM)"},
@@ -643,6 +726,8 @@ func (m model) View() string {
 		parts = append(parts, "", m.renderPromptModal())
 	case modeForm:
 		parts = append(parts, "", m.renderFormModal())
+	case modeNetForm:
+		parts = append(parts, "", m.renderNetFormModal())
 	case modeConfirm:
 		parts = append(parts, "", m.renderConfirmModal())
 	case modeBusy:

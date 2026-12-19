@@ -89,6 +89,9 @@ func LoadMeta(name string) (Meta, error) {
 	if m.User == "" {
 		m.User = DefaultUser
 	}
+	if m.Keymap == "" {
+		m.Keymap = DefaultKeymap
+	}
 	if m.CPUs == 0 {
 		m.CPUs = DefaultVCPUs
 	}

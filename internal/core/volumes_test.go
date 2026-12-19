@@ -79,11 +79,17 @@ func TestRenderCloudInitMountsAndLightdm(t *testing.T) {
 	}
 	for _, want := range []string{
 		"autologin-user=pwn",
+		"allow-user-switching=false",
+		"/etc/xdg/autostart/xfce4-screensaver.desktop",
+		"Hidden=true",
+		"/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-screensaver.xml",
+		"<property name=\"lock\" type=\"empty\">",
 		"/etc/modules-load.d/offbox-virtiofs.conf",
 		"mount -t virtiofs -o defaults offbox0 /data",
 		"mount -t virtiofs -o ro offbox1 /ro",
 		"offbox1 /ro virtiofs ro,nofail 0 0",
 		"systemctl set-default graphical.target",
+		"usermod -aG docker pwn",
 	} {
 		if !contains(userData, want) {
 			t.Errorf("cloud-init missing %q\n%s", want, userData)

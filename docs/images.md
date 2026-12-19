@@ -99,17 +99,19 @@ on startup.
 The same provisioning step installs the ARTEX-relevant toolset already in the
 base image (`bubblewrap`, `enum4linux-ng` + Samba clients, Impacket, Certipy,
 BloodHound Python, sqlmap, mitm6, evil-winrm, ffuf, gobuster, whatweb, john,
-hydra, tshark, SNMP tools, plus the existing nmap/NetExec/MSF/ProjectDiscovery/
+hydra, tshark, SNMP tools, Docker Engine with Compose/Buildx from the official
+Docker CE repository, plus the existing nmap/NetExec/MSF/ProjectDiscovery/
 hashcat/Tor stack) and creates the `artex-worker` group with GID `10001`.
 
 ## Reproducibility and provisioning
 
 Provisioning retries transient network failures and pins external inputs:
 NetExec `v1.5.1`, the SecLists commit and the rockyou/Kali wordlists commit.
+Docker Engine is installed from the official Docker CE repository for Fedora.
 ProjectDiscovery tools are fetched from latest releases; their installed tags
 and the nuclei-templates commit are recorded in the image manifest at
 `/etc/offbox/image-manifest.txt` inside each VM, along with Go, Python, hashcat,
-nmap and NetExec versions.
+nmap, NetExec and Docker versions.
 
 After changing `provision/`, rebuild with `./offbox build --force` or
 `./offbox build --docker --force`. Existing VMs keep their recorded base image

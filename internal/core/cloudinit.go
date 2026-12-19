@@ -29,6 +29,10 @@ func RenderCloudInit(meta Meta) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
+	keymap, err := NormalizeKeymap(meta.Keymap)
+	if err != nil {
+		return "", "", err
+	}
 	keys := []string{pubkey}
 	for _, k := range meta.ExtraSSHKeys {
 		found := false
@@ -47,16 +51,75 @@ func RenderCloudInit(meta Meta) (string, string, error) {
 		user = DefaultUser
 	}
 
-	var files []cloudFile
-	if meta.GUI {
-		files = append(files, cloudFile{
-			Path:        "/etc/lightdm/lightdm.conf.d/50-offbox-autologin.conf",
+	files := []cloudFile{
+		{
+			Path:        "/etc/vconsole.conf",
 			Permissions: "0644",
-			Content: "[Seat:*]\n" +
-				"autologin-user=" + user + "\n" +
-				"autologin-user-timeout=0\n" +
-				"autologin-session=xfce\n",
-		})
+			Content:     "KEYMAP=" + keymap + "\n",
+		},
+		{
+			Path:        "/etc/X11/xorg.conf.d/00-keyboard.conf",
+			Permissions: "0644",
+			Content: "Section \"InputClass\"\n" +
+				"        Identifier \"offbox-keyboard\"\n" +
+				"        MatchIsKeyboard \"on\"\n" +
+				"        Option \"XkbModel\" \"pc105\"\n" +
+				"        Option \"XkbLayout\" \"" + keymap + "\"\n" +
+				"EndSection\n",
+		},
+	}
+	if meta.GUI {
+		files = append(files,
+			cloudFile{
+				Path:        "/etc/lightdm/lightdm.conf.d/50-offbox-autologin.conf",
+				Permissions: "0644",
+				Content: "[Seat:*]\n" +
+					"autologin-user=" + user + "\n" +
+					"autologin-user-timeout=0\n" +
+					"autologin-session=xfce\n" +
+					"allow-user-switching=false\n",
+			},
+			// The VM user has a locked password (SSH is key-only). A screensaver
+			// lock screen or LightDM greeter after idle would therefore make the
+			// desktop impossible to unlock, so keep the disposable XFCE session
+			// unlocked and avoid the screensaver explicitly.
+			cloudFile{
+				Path:        "/etc/xdg/autostart/xfce4-screensaver.desktop",
+				Permissions: "0644",
+				Content: "[Desktop Entry]\n" +
+					"Type=Application\n" +
+					"Name=Xfce Screensaver\n" +
+					"Exec=/bin/true\n" +
+					"Hidden=true\n" +
+					"NoDisplay=true\n",
+			},
+			cloudFile{
+				Path:        "/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-screensaver.xml",
+				Permissions: "0644",
+				Content: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+					"<channel name=\"xfce4-screensaver\" version=\"1.0\">\n" +
+					"  <property name=\"saver\" type=\"empty\">\n" +
+					"    <property name=\"enabled\" type=\"bool\" value=\"false\"/>\n" +
+					"    <property name=\"idle-activation\" type=\"empty\">\n" +
+					"      <property name=\"enabled\" type=\"bool\" value=\"false\"/>\n" +
+					"    </property>\n" +
+					"  </property>\n" +
+					"  <property name=\"lock\" type=\"empty\">\n" +
+					"    <property name=\"enabled\" type=\"bool\" value=\"false\"/>\n" +
+					"    <property name=\"saver-activation\" type=\"empty\">\n" +
+					"      <property name=\"enabled\" type=\"bool\" value=\"false\"/>\n" +
+					"    </property>\n" +
+					"    <property name=\"sleep-activation\" type=\"bool\" value=\"false\"/>\n" +
+					"    <property name=\"logout\" type=\"empty\">\n" +
+					"      <property name=\"enabled\" type=\"bool\" value=\"false\"/>\n" +
+					"    </property>\n" +
+					"    <property name=\"user-switching\" type=\"empty\">\n" +
+					"      <property name=\"enabled\" type=\"bool\" value=\"false\"/>\n" +
+					"    </property>\n" +
+					"  </property>\n" +
+					"</channel>\n",
+			},
+		)
 	}
 	volumes := VolumesForMeta(meta)
 	if len(volumes) > 0 {
@@ -123,6 +186,8 @@ func RenderCloudInit(meta Meta) (string, string, error) {
 		"systemctl enable --now sshd",
 		"systemctl enable --now qemu-guest-agent",
 		"systemctl enable --now spice-vdagentd || true",
+		"sh -c 'getent group docker >/dev/null 2>&1 && usermod -aG docker " + user + " || true'",
+		"systemctl restart systemd-vconsole-setup || true",
 	}
 	if meta.GUI {
 		runcmd = append(runcmd,

@@ -26,6 +26,7 @@ func addCreateFlags(cmd *cobra.Command) {
 	cmd.Flags().String("ssh-key-file", "", "extra SSH public key file(s)")
 	cmd.Flags().StringArrayP("volume", "v", nil, "share HOST:GUEST[:ro|rw] (repeatable, e.g. loot:/loot or ./data:/data)")
 	cmd.Flags().String("console-password", "", "set a console/serial login password for the VM user (stored in state, mode 0600)")
+	cmd.Flags().String("keymap", core.DefaultKeymap, "keyboard layout for console and X11 (default fr/azerty; e.g. fr, us, de, gb)")
 	cmd.Flags().Bool("artex", false, "prepare the VM as an ARTEX remote worker (share ARTEX data at /app/data + authorize ARTEX worker key)")
 }
 
@@ -42,6 +43,7 @@ func metaFromFlags(cmd *cobra.Command, name string) (core.Meta, error) {
 	keyfile, _ := cmd.Flags().GetString("ssh-key-file")
 	volumes, _ := cmd.Flags().GetStringArray("volume")
 	consolePassword, _ := cmd.Flags().GetString("console-password")
+	keymap, _ := cmd.Flags().GetString("keymap")
 	artexMode, _ := cmd.Flags().GetBool("artex")
 	var extraSSHKeys []string
 	if artexMode {
@@ -70,6 +72,7 @@ func metaFromFlags(cmd *cobra.Command, name string) (core.Meta, error) {
 		SSHKeyFile:      keyfile,
 		Volumes:         volumes,
 		ConsolePassword: consolePassword,
+		Keymap:          keymap,
 		ExtraSSHKeys:    extraSSHKeys,
 		Artex:           artexMode,
 	})
@@ -101,6 +104,7 @@ func printSummary(meta core.Meta, ip string, dur *time.Duration) {
 	}
 	fmt.Printf("[+] VM %s — %s — %d vCPU / %d MiB / %d GiB\n", meta.Name, typ, meta.CPUs, meta.MemoryMiB, meta.DiskGiB)
 	fmt.Printf("[+] network: %s%s\n", mode, extra)
+	fmt.Printf("[+] keyboard layout: %s\n", core.KeymapForMeta(meta))
 	for _, v := range core.VolumesForMeta(meta) {
 		ro := "rw"
 		if v.ReadOnly {
@@ -375,6 +379,7 @@ func cmdInfo() *cobra.Command {
 			fmt.Printf("Type       : %s\n", typ)
 			fmt.Printf("Resources  : %d vCPU, %d MiB, %d GiB\n", meta.CPUs, meta.MemoryMiB, meta.DiskGiB)
 			fmt.Printf("User       : %s\n", meta.User)
+			fmt.Printf("Keyboard   : %s\n", core.KeymapForMeta(meta))
 			fmt.Printf("MAC        : %s\n", meta.MAC)
 			mode := meta.Net.Mode
 			if mode == "" {

@@ -67,6 +67,10 @@ func BuildMeta(opts CreateOpts) (Meta, error) {
 	if !UserRe.MatchString(user) {
 		return Meta{}, fmt.Errorf("invalid user name: %q", user)
 	}
+	keymap, err := NormalizeKeymap(opts.Keymap)
+	if err != nil {
+		return Meta{}, err
+	}
 	cpus := opts.CPUs
 	if cpus == 0 {
 		cpus = DefaultVCPUs
@@ -143,6 +147,7 @@ func BuildMeta(opts CreateOpts) (Meta, error) {
 		Volumes:         volumes,
 		BaseImage:       filepath.Base(basePath),
 		ConsolePassword: opts.ConsolePassword,
+		Keymap:          keymap,
 		Artex:           opts.Artex,
 		Created:         NowISO(),
 	}, nil
@@ -410,11 +415,15 @@ func ResetVM(old Meta) (Meta, error) {
 		Volumes:         vols,
 		BaseImage:       baseName,
 		ConsolePassword: old.ConsolePassword,
+		Keymap:          old.Keymap,
 		Artex:           old.Artex,
 		Created:         NowISO(),
 	}
 	if newMeta.User == "" {
 		newMeta.User = DefaultUser
+	}
+	if newMeta.Keymap == "" {
+		newMeta.Keymap = DefaultKeymap
 	}
 	if newMeta.Net.Mode == "" {
 		newMeta.Net.Mode = "allow"

@@ -2,6 +2,27 @@
 
 All notable changes to offbox are documented in this file.
 
+## [0.2.0] - 2026-12-19
+
+### Added
+
+- Docker Engine (`docker`, `docker compose`, `docker buildx`) in the golden
+  image from the official Docker CE repository, with `docker.service` enabled
+  and the default VM user added to group `docker` by cloud-init.
+- TUI network-policy editor (`m` on the VMs tab) to switch between
+  `allow`/`restricted`/`none` and edit domain/IP allowlists, backed by
+  `core.SetNet`.
+- Per-VM keyboard layout support (`Meta.Keymap`, `--keymap`, TUI `Keymap`
+  field), defaulting to French AZERTY (`fr`) and written by cloud-init to both
+  `/etc/vconsole.conf` and `/etc/X11/xorg.conf.d/00-keyboard.conf`.
+
+### Fixed
+
+- GUI VMs disable the XFCE screensaver/lock screen and LightDM user switching
+  so idle periods no longer lock out the key-only `pwn` account.
+- The TUI launches the SPICE viewer detached in the background (`G`) and keeps
+  the terminal/TUI usable instead of suspending it until the viewer exits.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

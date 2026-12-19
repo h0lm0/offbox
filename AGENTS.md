@@ -185,9 +185,14 @@ and `completions/_offbox` with `make completions`. Builds inject
 - **Cloud-init**: per-VM user-data creates user `pwn` (password locked unless
   `--console-password` is set, passwordless sudo), injects SSH keys, sets
   `ssh_deletekeys: true`, configures CLI (`multi-user.target`) or GUI
-  (`graphical.target`, LightDM autologin, user session `xfce`), installs
-  virtiofs modules-load config and mounts/fstab volumes. Host-side
-  `wait_for_ssh` waits for SSH then `cloud-init status --wait`. With
+  (`graphical.target`, LightDM autologin, user session `xfce`), writes the
+  per-VM keyboard layout (`Meta.Keymap`, default `fr`) to `/etc/vconsole.conf`
+  and `/etc/X11/xorg.conf.d/00-keyboard.conf`, disables the XFCE screensaver,
+  lock screen and LightDM user switching on GUI VMs (the default user has a
+  locked password, so locking would make the desktop unrecoverable), adds the
+  user to group `docker` when present, installs virtiofs modules-load config
+  and mounts/fstab volumes.
+  Host-side `wait_for_ssh` waits for SSH then `cloud-init status --wait`. With
   `--console-password`, SSH stays `PasswordAuthentication no`; only the
   console gets a password. Store that state file mode `0600`.
 - **GUI**: libvirt SPICE on `127.0.0.1` with QXL video, spicevmc channel and USB
@@ -198,18 +203,23 @@ and `completions/_offbox` with `make completions`. Builds inject
   pwn@<ip>`; batch mode for readiness checks. Exit codes from interactive
   ssh/console are propagated via `cli.ExitError` without extra noise.
 - **TUI** is a tabbed dashboard (VMs, Volumes, Images, Host) with a details
-  pane, full create form (CLI/GUI, network modes with domain/IP allowlists,
-  resources, volumes, console password), volume create/delete/attach/detach,
-  clone, snapshots, base-image GC, host checks and help overlay. SSH, console
-  and GUI use `tea.ExecProcess` so the terminal is suspended/restored;
-  destructive actions require confirmation. Keep keybindings documented in
-  README and TUI help in sync when adding actions.
+  pane, full create form (CLI/GUI, keymap, network modes with domain/IP
+  allowlists, resources, volumes, console password), network-policy editor
+  (`m`: allow/restricted/none + allowlists via `core.SetNet`), volume
+  create/delete/attach/detach, clone, snapshots, base-image GC, host checks
+  and help overlay. SSH and console use `tea.ExecProcess` so the terminal is
+  suspended/restored; the SPICE viewer (`G`) is launched detached in the
+  background so the TUI keeps its terminal and stays interactive. Destructive
+  actions require confirmation. Keep keybindings documented in README and TUI
+  help in sync when adding actions.
 
 ## Provisioning / golden image
 
 - `provision/install.sh` runs as root in the builder VM: Fedora packages
   (XFCE group, nmap, Go, gcc/g++, Python, pipx, qemu-guest-agent,
-  spice-vdagent, tor/torsocks/proxychains-ng, hashcat/pocl/ocl-icd), Metasploit via
+  spice-vdagent, tor/torsocks/proxychains-ng, hashcat/pocl/ocl-icd), Docker CE
+  from the official Docker repo (`docker-ce`, CLI, containerd, compose/buildx,
+  `docker.service` enabled; cloud-init adds the VM user to `docker`), Metasploit via
   Rapid7 RPM repo (msfinstall), NetExec via pipx git pinned to `v1.5.1`,
   ExploitDB clone + `/etc/searchsploit_rc`, ProjectDiscovery tools from GitHub
   release latest redirect, nuclei templates in `/opt/nuclei-templates` with
