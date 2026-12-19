@@ -29,7 +29,12 @@ See also [AGENTS.md](../AGENTS.md) for contributor/agent invariants.
 ├── completions/                # generated fish/bash/zsh completions
 ├── docs/                       # topic-focused guides + assets/logo.png
 ├── systemd/                    # offbox-egress-sync.{service,timer}
+├── .github/workflows/
+│   ├── ci.yml                  # tests, vet, build on pushes/PRs
+│   └── release.yml             # release-please + GitHub Release assets
 ├── Makefile                    # build/test/vet/fmt/completions/docker-image/golden-image/install
+├── release-please-config.json  # release-please manifest config
+├── .release-please-manifest.json
 ├── offbox                      # wrapper around bin/offbox (auto-build if missing)
 ├── LICENSE / CHANGELOG.md
 ├── go.mod / go.sum
@@ -93,6 +98,33 @@ commands/flags/arguments, run `make completions`.
   to inspect).
 - GitHub Actions runs tests, vet and build on pushes and pull requests
   (`.github/workflows/ci.yml`).
+
+## Releases
+
+Releases are automated with
+[release-please](https://github.com/googleapis/release-please) in
+`.github/workflows/release.yml`.
+
+- Use Conventional Commit subjects on `develop` (`feat:`, `fix:`,
+  `feat!:`, `docs:`, ...). The minimal config lives in
+  `release-please-config.json` and the current version in
+  `.release-please-manifest.json`.
+- On every push, release-please opens or updates a release PR that bumps
+  `CHANGELOG.md` and `internal/version/version.go` (via the
+  `x-release-please-version` marker). Merging that PR creates tag `vX.Y.Z`
+  and the GitHub Release.
+- The same workflow then tests the tag, builds static Linux amd64 binaries
+  and uploads `offbox_X.Y.Z_linux_amd64.tar.gz` plus `checksums.txt` to the
+  GitHub Release. The archive contains the binaries, wrapper, completions,
+  provisioning scripts, docs and systemd units so it can be extracted and
+  used directly with `./offbox`.
+- The workflow is triggered on `develop` (the current default branch); update
+  `on.push.branches` if the default branch is renamed.
+- Optional: add a `RELEASE_PLEASE_TOKEN` repository secret (fine-grained PAT
+  with contents/pull-requests/issues write) so CI checks also run on
+  release-please PRs; otherwise the workflow falls back to `GITHUB_TOKEN`.
+  Enable "Allow GitHub Actions to create and approve pull requests" in the
+  repository Actions settings.
 
 ## Legacy POC
 

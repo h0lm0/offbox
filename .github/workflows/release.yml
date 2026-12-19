@@ -1,0 +1,74 @@
+name: release
+
+on:
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          # Optional PAT so CI also runs on release PRs. Falls back to GITHUB_TOKEN.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test and vet
+        run: |
+          make test
+          make vet
+      - name: Build release archive
+        env:
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          set -euo pipefail
+          make build
+          stage="offbox_${VERSION}_linux_amd64"
+          mkdir -p "dist/${stage}/bin" "dist/${stage}/completions"
+          install -m755 bin/offbox "dist/${stage}/bin/offbox"
+          install -m755 bin/offbox-net-helper "dist/${stage}/bin/offbox-net-helper"
+          install -m755 offbox "dist/${stage}/offbox"
+          cp -a completions/. "dist/${stage}/completions/"
+          cp -a docker docs provision scripts systemd "dist/${stage}/"
+          cp README.md LICENSE CHANGELOG.md "dist/${stage}/"
+          tar -C dist -czf "dist/${stage}.tar.gz" "${stage}"
+          (cd dist && sha256sum "${stage}.tar.gz" > checksums.txt)
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          gh release upload "${TAG}" \
+            "dist/offbox_${VERSION}_linux_amd64.tar.gz" \
+            dist/checksums.txt \
+            --clobber

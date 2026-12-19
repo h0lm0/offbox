@@ -8,7 +8,8 @@ import (
 )
 
 var (
-	Version = "dev"
+	// Version is updated by release-please in release PRs.
+	Version = "0.2.0" // x-release-please-version
 	Commit  = "none"
 	Date    = "unknown"
 )
