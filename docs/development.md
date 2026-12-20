@@ -17,7 +17,7 @@ See also [AGENTS.md](../AGENTS.md) for contributor/agent invariants.
 │   │                           # base images, clone, snapshots, export/import,
 │   │                           # tool profiles, selftest, host deps
 │   ├── egress/                 # network policy validation + nft render + helper
-│   ├── tui/                    # Bubble Tea / Lipgloss tabbed interface
+│   ├── tui/                    # btop-style Bubble Tea/Lipgloss dashboard + host telemetry
 │   └── version/                # build metadata injected via -ldflags
 ├── provision/                  # scripts run inside the builder (tools, cleanup)
 ├── scripts/
@@ -89,7 +89,8 @@ commands/flags/arguments, run `make completions`.
 ### Testing
 
 - `make test` runs Go unit tests (egress validation/rendering, volumes,
-  cloud-init rendering, snapshots, transfers, tool profiles, TUI helpers).
+  cloud-init rendering, snapshots, transfers, tool profiles, TUI rendering
+  helpers and host telemetry).
 - `make vet` and `make fmt` keep the tree clean.
 - Validate generated completions with `fish -n completions/offbox.fish`,
   `bash -n completions/offbox.bash` and `zsh -n completions/_offbox`.

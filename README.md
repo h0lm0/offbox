@@ -20,7 +20,7 @@ libvirt.
 - **Immutable golden image** with tools preinstalled, served through a
   copy-on-write qcow2 overlay per VM.
 - **Fast lifecycle**: create, SSH, reset and destroy in seconds; CLI and a
-  tabbed TUI dashboard.
+  btop-style TUI dashboard with live host metrics.
 - **GUI on demand**: XFCE desktop with SPICE access when a VM is created with
   `--gui`.
 - **Per-VM network policies**: `allow`, `restricted` (domain/IP allowlist) or
