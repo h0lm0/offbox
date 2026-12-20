@@ -21,6 +21,8 @@ type tuiData struct {
 	currentBase string
 	baseSummary string
 	err         string
+	host        hostTelemetry
+	cpu         cpuSample
 }
 
 type refreshMsg struct {
@@ -57,6 +59,9 @@ func loadData() tea.Msg {
 	d.checks = core.CheckHost()
 	d.currentBase, _ = core.CurrentBaseImageName()
 	d.baseSummary = core.BaseSummary()
+	prev := readCPUSample()
+	time.Sleep(80 * time.Millisecond)
+	d.host, d.cpu = collectHostTelemetry(prev)
 	return refreshMsg{data: d}
 }
 

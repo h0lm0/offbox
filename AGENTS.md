@@ -202,16 +202,19 @@ and `completions/_offbox` with `make completions`. Builds inject
   UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=ERROR
   pwn@<ip>`; batch mode for readiness checks. Exit codes from interactive
   ssh/console are propagated via `cli.ExitError` without extra noise.
-- **TUI** is a tabbed dashboard (VMs, Volumes, Images, Host) with a details
-  pane, full create form (CLI/GUI, keymap, network modes with domain/IP
-  allowlists, resources, volumes, console password), network-policy editor
-  (`m`: allow/restricted/none + allowlists via `core.SetNet`), volume
-  create/delete/attach/detach, clone, snapshots, base-image GC, host checks
-  and help overlay. SSH and console use `tea.ExecProcess` so the terminal is
-  suspended/restored; the SPICE viewer (`G`) is launched detached in the
-  background so the TUI keeps its terminal and stays interactive. Destructive
-  actions require confirmation. Keep keybindings documented in README and TUI
-  help in sync when adding actions.
+- **TUI** is a btop-style dashboard (colored framed panels, menu/header bar,
+  live clock, rounded modal forms) with tabs (VMs, Volumes, Images, Host) and a
+  details pane, full create form (CLI/GUI, keymap, network modes with
+  domain/IP allowlists, resources, volumes, console password), network-policy
+  editor (`m`: allow/restricted/none + allowlists via `core.SetNet`), volume
+  create/delete/attach/detach, clone, snapshots, base-image GC, host checks,
+  live host telemetry (CPU total/per-core + area history graph, RAM/swap/cache,
+  disks, load/uptime, network counters, process count) and help overlay. SSH
+  and console use `tea.ExecProcess` so the terminal is suspended/restored; the
+  SPICE viewer (`G`) is launched detached in the background so the TUI keeps
+  its terminal and stays interactive. Destructive actions require
+  confirmation. Keep keybindings documented in README and TUI help in sync
+  when adding actions.
 
 ## Provisioning / golden image
 
@@ -261,7 +264,8 @@ and `completions/_offbox` with `make completions`. Builds inject
 - Unit tests cover egress validation/rendering, volume spec parsing/errors,
   cloud-init rendering with volumes/GUI, snapshot lifecycle, transfer/archive
   path safety, named volume export/import, tool profile resolution and TUI
-  form/render helpers. Add tests for new core logic. `make test`, `make vet`.
+  form/render, panel geometry, gauge/graph and host telemetry helpers. Add
+  tests for new core logic. `make test`, `make vet`.
 - Validate generated shell completions with `fish -n completions/offbox.fish`,
   `bash -n completions/offbox.bash`, `zsh -n completions/_offbox` and
   spot-check `./offbox __complete ...` when changing CLI completions.

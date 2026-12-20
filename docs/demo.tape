@@ -9,9 +9,9 @@ Output docs/assets/demo.gif
 Set Shell "bash"
 Set FontFamily "FiraMono Nerd Font Mono"
 Set FontSize 14
-Set Width 1240
-Set Height 660
-Set Padding 20
+Set Width 1320
+Set Height 720
+Set Padding 16
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 25ms
 Set PlaybackSpeed 2.0
@@ -74,11 +74,13 @@ Sleep 1000ms
 
 Type "./offbox tui"
 Enter
-Sleep 2200ms
+Sleep 2400ms
+Type "4"
+Sleep 2600ms
 Type "2"
-Sleep 1300ms
+Sleep 1400ms
 Type "3"
-Sleep 1300ms
+Sleep 1400ms
 Type "1"
 Sleep 1500ms
 

@@ -128,24 +128,29 @@ use separate keypairs.
 
 ## TUI (Bubble Tea)
 
-`./offbox tui` (or `./offbox`) opens a tabbed dashboard built with Bubble Tea
-and Lip Gloss:
+`./offbox tui` (or `./offbox`) opens a btop-inspired full-screen dashboard built
+with Bubble Tea and Lip Gloss. Colored framed panels fill the terminal, the top
+bar shows the live clock, version and menu tabs, and host telemetry refreshes
+every second.
 
 - **VMs** — VM table plus a live details pane (state, type, keyboard layout,
   network/allowlist, resources, base image, IP, console status, volumes,
-  snapshots). A full creation form handles name, CLI/GUI, keyboard layout,
-  network mode (`allow`/`restricted`/`none` with domains and IP/CIDR lists),
-  vCPUs, memory, disk, volume specs and an optional console password. From the
-  same tab you can SSH/start, stop, change the network policy, open the serial
-  console or SPICE GUI, reset, destroy, clone, attach/detach volumes and
-  create/restore/delete snapshots. The SPICE viewer launched with `G` runs in
-  the background so the TUI remains usable.
+  snapshots) and a compact host monitor. A full creation form handles name,
+  CLI/GUI, keyboard layout, network mode (`allow`/`restricted`/`none` with
+  domains and IP/CIDR lists), vCPUs, memory, disk, volume specs and an optional
+  console password. From the same tab you can SSH/start, stop, change the
+  network policy, open the serial console or SPICE GUI, reset, destroy, clone,
+  attach/detach volumes and create/restore/delete snapshots. The SPICE viewer
+  launched with `G` runs in the background so the TUI remains usable.
 - **Volumes** — named volumes with their host path and the VMs using them;
-  create and delete named volumes.
+  create and delete named volumes, with a detail pane and host monitor.
 - **Images** — versioned golden images (current marker, size, usage, modified
   date, checksum) with one-key garbage collection of unreferenced images.
-- **Host** — version/platform information and the `offbox check` prerequisites
-  with color-coded status.
+- **Host** — btop-style live monitor: total CPU usage with a history graph and
+  per-core breakdown, RAM/swap/cache gauges, filesystem usage bars, load
+  average, uptime, network counters and process count, followed by
+  version/platform information and the color-coded `offbox check`
+  prerequisites.
 
 | Key | Action |
 | --- | --- |
