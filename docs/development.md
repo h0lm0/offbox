@@ -105,21 +105,23 @@ Releases are automated with
 [release-please](https://github.com/googleapis/release-please) in
 `.github/workflows/release.yml`.
 
-- Use Conventional Commit subjects on `develop` (`feat:`, `fix:`,
-  `feat!:`, `docs:`, ...). The minimal config lives in
-  `release-please-config.json` and the current version in
-  `.release-please-manifest.json`.
-- On every push, release-please opens or updates a release PR that bumps
+- Development happens on `develop`; `main` is the release branch. Merge work
+  from `develop` into `main` through a pull request.
+- Use Conventional Commit subjects (`feat:`, `fix:`, `feat!:`, ...). The
+  minimal config lives in `release-please-config.json` and the current version
+  in `.release-please-manifest.json`.
+- On every push to `main` (i.e. when the `develop` -> `main` PR is merged),
+  release-please opens or updates a release PR against `main` that bumps
   `CHANGELOG.md` and `internal/version/version.go` (via the
-  `x-release-please-version` marker). Merging that PR creates tag `vX.Y.Z`
-  and the GitHub Release.
-- The same workflow then tests the tag, builds static Linux amd64 binaries
-  and uploads `offbox_X.Y.Z_linux_amd64.tar.gz` plus `checksums.txt` to the
-  GitHub Release. The archive contains the binaries, wrapper, completions,
+  `x-release-please-version` marker).
+- Merging that release PR creates tag `vX.Y.Z` and the GitHub Release. The
+  same workflow then tests the tag, builds static Linux amd64 binaries and
+  uploads `offbox_X.Y.Z_linux_amd64.tar.gz` plus `checksums.txt` to the GitHub
+  Release. The archive contains the binaries, wrapper, completions,
   provisioning scripts, docs and systemd units so it can be extracted and
   used directly with `./offbox`.
-- The workflow is triggered on `develop` (the current default branch); update
-  `on.push.branches` if the default branch is renamed.
+- The workflow triggers on pushes to `main` and explicitly targets `main` with
+  `target-branch: main`; update both if the release branch is renamed.
 - Optional: add a `RELEASE_PLEASE_TOKEN` repository secret (fine-grained PAT
   with contents/pull-requests/issues write) so CI checks also run on
   release-please PRs; otherwise the workflow falls back to `GITHUB_TOKEN`.
