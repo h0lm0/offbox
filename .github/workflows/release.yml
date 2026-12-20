@@ -3,7 +3,7 @@ name: release
 on:
   push:
     branches:
-      - develop
+      - main
 
 permissions:
   contents: write
@@ -29,6 +29,7 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          target-branch: main
 
   publish:
     needs: release-please
