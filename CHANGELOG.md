@@ -2,6 +2,13 @@
 
 All notable changes to offbox are documented in this file.
 
+## [0.4.0](https://github.com/h0lm0/offbox/compare/v0.3.1...v0.4.0) (2026-12-20)
+
+
+### Features
+
+* **tui:** redesign dashboard in btop style ([65e1a34](https://github.com/h0lm0/offbox/commit/65e1a34376cc4f0a0f04b901caf64f092f2b4fd9))
+
 ## [0.3.1](https://github.com/h0lm0/offbox/compare/v0.3.0...v0.3.1) (2026-12-20)
 
 
