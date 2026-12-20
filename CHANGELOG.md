@@ -2,6 +2,13 @@
 
 All notable changes to offbox are documented in this file.
 
+## [0.3.1](https://github.com/h0lm0/offbox/compare/v0.3.0...v0.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **release:** trigger releases from main ([b3f7f76](https://github.com/h0lm0/offbox/commit/b3f7f76ac7096fc9626e13cc9e8b78b7f6222fdb))
+
 ## [0.3.0](https://github.com/h0lm0/offbox/compare/v0.2.0...v0.3.0) (2026-12-19)
 
 
