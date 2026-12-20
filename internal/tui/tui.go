@@ -408,6 +408,9 @@ type model struct {
 	mode   screenMode
 	data   tuiData
 
+	now        time.Time
+	cpuHistory []float64
+
 	vmCursor   int
 	volCursor  int
 	baseCursor int
@@ -420,6 +423,14 @@ type model struct {
 	form    createForm
 	netForm netFormState
 	confirm confirmState
+}
+
+type tickMsg time.Time
+
+func tickCmd() tea.Cmd {
+	return tea.Tick(time.Second, func(t time.Time) tea.Msg {
+		return tickMsg(t)
+	})
 }
 
 func (m *model) setStatus(msg string, isErr bool) {
@@ -491,7 +502,7 @@ func (m model) selectedMeta() (core.Meta, bool) {
 }
 
 func (m model) Init() tea.Cmd {
-	return loadData
+	return tea.Batch(loadData, tickCmd())
 }
 
 func keyText(msg tea.KeyMsg, key string) string {
@@ -895,9 +906,30 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		return m, nil
 
+	case tickMsg:
+		m.now = time.Time(msg)
+		host, sample := collectHostTelemetry(m.data.cpu)
+		m.data.host = host
+		m.data.cpu = sample
+		m.cpuHistory = append(m.cpuHistory, host.CPU)
+		if len(m.cpuHistory) > 180 {
+			m.cpuHistory = m.cpuHistory[len(m.cpuHistory)-180:]
+		}
+		return m, tickCmd()
+
 	case refreshMsg:
 		m.data = msg.data
 		m.clampCursors()
+		if m.now.IsZero() {
+			m.now = time.Now()
+		}
+		if len(m.cpuHistory) == 0 {
+			// Seed the graph with the current level so it is immediately
+			// readable instead of starting as an empty strip.
+			for i := 0; i < 64; i++ {
+				m.cpuHistory = append(m.cpuHistory, m.data.host.CPU)
+			}
+		}
 		return m, nil
 
 	case actionDoneMsg:
