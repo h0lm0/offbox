@@ -9,7 +9,7 @@ import (
 
 var (
 	// Version is updated by release-please in release PRs.
-	Version = "0.3.1" // x-release-please-version
+	Version = "0.4.0" // x-release-please-version
 	Commit  = "none"
 	Date    = "unknown"
 )
